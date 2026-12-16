@@ -34,3 +34,7 @@ jobs:
         run: |
           cargo build --locked --offline --example factory_grade
           python3 scripts/test_factory_handoff.py target/debug/examples/factory_grade
+      - name: Exercise public session protocol and manifests
+        run: |
+          cargo build --locked --offline --example pilot_session
+          python3 scripts/test_pilot_session.py target/debug/examples/pilot_session
