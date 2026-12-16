@@ -6,13 +6,13 @@ Operational implementation of #56; work packages #57 and #58. This document gove
 
 | Queue | Work | Exit evidence |
 |---|---|---|
-| 0 | Finish or explicitly block existing PR #55 | Exact-head CI, independent review, main regression; public feasibility only |
+| 0 | Resolve active PR review/rework and integration before new work | Exact-head CI, independent review, main regression and Issue synchronization; see [dated evidence index](development-status.md) |
 | 1A | #57 / #5 / #31 / #41: public case calibration | Case matrix; observation-only feasibility; matched controls; browser replay; calibration plan |
 | 1B | #58 / #3 / #4 / #11: formal runner residuals and minimal strict FC pilot | Residual matrix, bounded public vertical slice, independent grade and leakage controls |
 | 2 | #6 / #16 / #17: coverage gaps and capability controls | Extend only against identified measurement gaps; preserve existing diagnostics |
 | 3 | #7 / #8: statistical and external validity plans | Preregistered sampling, costs, comparison, independent asset custody; execution after relevant dependencies and permission |
 
-Public human/agent practice may proceed before formal isolation only under the existing trusted public protocol and appropriate permissions. Do not run arbitrary untrusted agents. Standalone D6/D7 and independent family diversity remain explicit coverage gaps. Existing D8 and memory results remain useful, but additional variants require a stated unanswered question, comparison and stopping criterion.
+Public human/agent practice may proceed before formal isolation only under the existing trusted public protocol and appropriate permissions. Do not run arbitrary untrusted agents. Standalone D6/D7 acceptance and independent family diversity remain explicit coverage gaps; check the dated evidence index and current PRs rather than treating this as an immutable implementation count. Existing D8 and memory results remain useful, but additional variants require a stated unanswered question, comparison and stopping criterion.
 
 ## Task readiness and status
 
