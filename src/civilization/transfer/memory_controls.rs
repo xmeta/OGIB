@@ -170,7 +170,7 @@ mod tests{
         let mut b=r.clone();b.targets.swap(0,1);assert!(!verify(&b));
         let mut b=r.clone();b.targets.pop();assert!(!verify(&b));
         let mut b=r.clone();b.source.events.swap(1,2);assert!(!verify(&b));
-        let mut b=r.clone();b.targets[0].events[1].action=Action::Send([93,93]);assert!(!verify(&b));
+        let mut b=r.clone();b.targets[0].events[1].action=Action::Send([17,17]);assert!(!verify(&b));
         let mut b=r.clone();b.summary.all_passed=!b.summary.all_passed;assert!(!verify(&b));
         let mut b=r.clone();b.summary.carried_write_bytes=0;assert!(!verify(&b));
         // Same bytes can arise by coincidence from different interventions;
