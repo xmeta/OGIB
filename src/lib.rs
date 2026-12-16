@@ -5,6 +5,7 @@ pub mod factory;
 pub mod fc_identifiability;
 pub mod fc_exchange;
 pub mod fc_opaque_goal;
+pub mod causal_circuit;
 
 /// Public pilot action/report/scoring contract version (not the proposed v1 benchmark).
 pub const PILOT_PROTOCOL_VERSION: u32 = 2;
