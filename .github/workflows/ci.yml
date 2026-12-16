@@ -53,3 +53,16 @@ jobs:
             --property="WorkingDirectory=$PWD" \
             --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
             /usr/bin/python3 "$PWD/scripts/test_cgroup_fixture.py" --delegated
+      - name: Inject supervised cleanup failures
+        run: python3 scripts/test_born_cleanup.py
+      - name: Build fixed born-in-cgroup launcher
+        run: cc -std=c11 -Wall -Wextra -Werror -O2 scripts/born_client.c -o target/born_client
+      - name: Exercise supervised public gateway with born-in-group client
+        shell: bash
+        run: |
+          unit="ogib-fixture-born-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.toolchain }}"
+          sudo systemd-run --unit="$unit" --wait --pipe --collect \
+            --property=Delegate=yes --property="User=$(id -un)" \
+            --property="WorkingDirectory=$PWD" \
+            --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
+            /usr/bin/python3 "$PWD/scripts/test_born_client.py" "$PWD/target/born_client" "$PWD/target/debug/examples/pilot_session"
