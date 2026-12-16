@@ -2,6 +2,7 @@
 use std::collections::HashSet;
 
 pub mod factory;
+pub mod fc_identifiability;
 
 /// Public pilot action/report/scoring contract version (not the proposed v1 benchmark).
 pub const PILOT_PROTOCOL_VERSION: u32 = 2;
