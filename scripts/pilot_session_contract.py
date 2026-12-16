@@ -21,6 +21,12 @@ def exact(actual, expected):
     return actual == expected
 
 def strict_json(raw):
+    """Parse wire/plan bytes as strict UTF-8 JSON without a BOM."""
+    # json.loads(bytes) auto-detects UTF-16/32 and strips UTF-8 BOMs.
+    # Decode first so these encodings cannot satisfy the wire contract.
+    decoded = raw.decode("utf-8", errors="strict")
+    if decoded.startswith("\ufeff"):
+        raise ValueError("JSON BOM is not permitted")
     def pairs(items):
         result = {}
         for k,v in items:
@@ -30,7 +36,7 @@ def strict_json(raw):
         return result
     def constant(_):
         raise ValueError("nonfinite number")
-    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+    return json.loads(decoded, object_pairs_hook=pairs, parse_constant=constant)
 
 def uint(s, maximum):
     if not isinstance(s,str) or not re.fullmatch(r"0|[1-9][0-9]{0,19}",s):

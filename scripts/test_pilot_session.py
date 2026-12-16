@@ -90,5 +90,53 @@ class Tests(unittest.TestCase):
                     run(EXE,p,root/"bad-publish")
             self.assertFalse((root/"bad-publish"/"receipt.json").exists())
 
+    def test_strict_utf8_and_no_receipt_on_bad_encoding(self):
+        plan={"schema":1,"run_id":"encoding","repeat":0,"domain":"memory","seed":"0",
+              "budget":0,"source_revision":"a"*40,"requests":[]}
+        response_text=json.dumps(expected_transcript("memory","0",0,[])[0])
+        plan_text=json.dumps(plan)
+        def malformed(text):
+            # ASCII LF after each malformed response isolates encoding validation
+            # from the runner's separate framing check.
+            return [
+                ("utf8-bom", b"\xef\xbb\xbf"+text.encode("utf-8")),
+                ("utf16-le", text.encode("utf-16-le")),
+                ("utf16-be", text.encode("utf-16-be")),
+                ("utf16-bom", b"\xff\xfe"+text.encode("utf-16-le")),
+                ("utf32-le", text.encode("utf-32-le")),
+                ("utf32-be", text.encode("utf-32-be")),
+                ("invalid-utf8", text.encode("utf-8")+b"\xff"),
+                ("truncated-utf8", text.encode("utf-8")+b"\xe2\x82"),
+            ]
+        self.assertEqual(strict_json('{"text":"日本語"}'.encode("utf-8")), {"text":"日本語"})
+        for raw in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":Infinity}'):
+            with self.assertRaises(ValueError):
+                strict_json(raw)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp); p=root/"input.json"
+            p.write_bytes(plan_text.encode("utf-8"))
+            valid=response_text.encode("utf-8")+b"\n"
+            with patch("pilot_run.subprocess.run",return_value=subprocess.CompletedProcess([],0,valid,b"")):
+                self.assertEqual(run(EXE,p,root/"valid-response")["status"],"exhausted")
+            for name,raw in malformed(response_text):
+                with self.subTest(response_encoding=name):
+                    dest=root/("response-"+name)
+                    with patch("pilot_run.subprocess.run",return_value=subprocess.CompletedProcess([],0,raw+b"\n",b"")):
+                        with self.assertRaises(ValueError):
+                            run(EXE,p,dest)
+                    self.assertFalse((dest/"receipt.json").exists())
+                    self.assertFalse((dest/"receipt.json.tmp").exists())
+            for name,raw in malformed(plan_text):
+                with self.subTest(plan_encoding=name):
+                    p.write_bytes(raw)
+                    dest=root/("plan-"+name)
+                    with patch("pilot_run.subprocess.run") as launch:
+                        with self.assertRaises(ValueError):
+                            run(EXE,p,dest)
+                        launch.assert_not_called()
+                    self.assertFalse(dest.exists())
+            p.write_bytes(plan_text.encode("utf-8"))
+            self.assertEqual(run(EXE,p,root/"actual-utf8")["status"],"exhausted")
+
 if __name__=="__main__":
     unittest.main()
