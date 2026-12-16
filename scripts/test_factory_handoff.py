@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 import subprocess
 from factory_handoff import handoff
-from factory_contract import expected_grade
+from factory_contract import expected_grade, validate_grade
 
 GRADER = sys.argv.pop(1)
 GOOD = "4f474942463105080909"
@@ -128,6 +128,29 @@ class TestHandoff(unittest.TestCase):
                     handoff(GRADER, GOOD, out)
             self.assertFalse((out/"receipt.json").exists())
             self.assertFalse((out/"receipt.json.tmp").exists())
+
+    def test_exhaustive_cross_language_differential(self):
+        # Exercise the actual compiled grader, including its JSON encoder and
+        # exit codes, for every bounded design, even those over build budget.
+        counts = {"pass": 0, "fail": 0, "build_budget": 0}
+        minimum = 49
+        for machines in range(1, 9):
+            for raw_cap in range(4, 13):
+                for finished_cap in range(2, 11):
+                    for target in range(1, finished_cap + 1):
+                        artifact = b"OGIBF1" + bytes((machines, raw_cap, finished_cap, target))
+                        result = subprocess.run([GRADER, artifact.hex()], capture_output=True,
+                                                text=True, timeout=10, check=False)
+                        grade = validate_grade(result.stdout, result.returncode, artifact)
+                        if "rejection" in grade:
+                            counts[grade["rejection"]] += 1
+                        elif grade["passed"]:
+                            counts["pass"] += 1
+                            minimum = min(minimum, grade["build_cost"])
+                        else:
+                            counts["fail"] += 1
+        self.assertEqual(counts, {"pass": 28, "fail": 3575, "build_budget": 285})
+        self.assertEqual(minimum, 41)
 
 if __name__ == "__main__":
     unittest.main()
