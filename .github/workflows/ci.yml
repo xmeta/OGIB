@@ -89,3 +89,7 @@ jobs:
         run: |
           cargo build --locked --offline --example fc_opaque_session
           python3 scripts/test_fc_opaque_wire.py target/debug/examples/fc_opaque_session
+      - name: Exercise assisted bilateral first-contact wire
+        run: |
+          cargo build --locked --offline --example fc_exchange_session
+          python3 scripts/test_fc_exchange_wire.py target/debug/examples/fc_exchange_session
