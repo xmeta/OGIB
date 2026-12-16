@@ -3,6 +3,8 @@
 use crate::typed_production::{self,Law,FrozenGraph};
 use crate::typed_production::adaptive::{self,FrozenController};
 
+pub mod transfer;
+
 pub const VERSION:u32=1;
 pub const MAX_BUDGET:u8=8;
 pub type Signal=[u8;2];
