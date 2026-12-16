@@ -121,3 +121,7 @@ jobs:
         run: python3 scripts/test_bilateral_baselines.py target/debug/examples/fc_exchange_session target/debug/examples/binary_grade
       - name: Exercise paired Civilization ablations
         run: python3 scripts/test_civilization_ablations.py target/debug/examples/civilization_session target/debug/examples/binary_grade
+      - name: Calibrate stronger fresh Civilization transfer controls
+        run: |
+          cargo build --locked --offline --example transfer_reference_summary
+          python3 scripts/test_civilization_fresh_baselines.py target/debug/examples/civilization_session target/debug/examples/binary_grade target/debug/examples/transfer_reference_summary
