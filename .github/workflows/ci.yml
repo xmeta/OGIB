@@ -66,3 +66,10 @@ jobs:
             --property="WorkingDirectory=$PWD" \
             --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
             /usr/bin/python3 "$PWD/scripts/test_born_client.py" "$PWD/target/born_client" "$PWD/target/debug/examples/pilot_session"
+      - name: Exercise real restricted public-client fixture
+        shell: bash
+        run: |
+          stage="$(sudo mktemp -d /run/ogib-isolation.XXXXXX)"
+          sudo chown "$(id -u):$(id -g)" "$stage"
+          trap 'rm -rf -- "$stage"' EXIT
+          python3 scripts/test_isolation_fixture.py "$stage" "$PWD/target/debug/examples/pilot_session"
