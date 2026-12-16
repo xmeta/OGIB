@@ -114,7 +114,7 @@ class Tests(unittest.TestCase):
                 self.assertFalse((out/"receipt.json").exists())
     def test_plan_validation(self):
         for kw in ({"schema":True},{"family":[]},{"wall_ms":0},{"action_bytes_cap":33},{"observation_bytes_cap":True}):
-            with self.assertRaises(ValueError):gateway.load(json.dumps(plan("bilateral",**kw)).encode())
+            with self.assertRaises(ValueError):gateway.load(json.dumps(dict(plan("bilateral"),**kw)).encode())
         with self.assertRaises(ValueError):gateway.load(b'{"schema":1,"schema":1}')
 
 if __name__=="__main__":unittest.main()
