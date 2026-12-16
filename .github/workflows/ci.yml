@@ -1,0 +1,32 @@
+name: Public pilot CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: ['1.85.0', stable]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Select Rust toolchain
+        run: |
+          rustup toolchain install ${{ matrix.toolchain }} --profile minimal
+          rustup default ${{ matrix.toolchain }}
+          rustc --version && cargo --version
+      - run: cargo test --locked --offline
+      - run: cargo run --locked --offline -- demo 42
+      - name: Check zero-budget failure
+        shell: bash
+        run: |
+          set +e
+          cargo run --locked --offline -- demo 42 0
+          rc=$?
+          test "$rc" -eq 1
