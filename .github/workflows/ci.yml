@@ -42,3 +42,14 @@ jobs:
         run: python3 scripts/test_live_pilot.py target/debug/examples/pilot_session
       - name: Exercise bounded public client gateway
         run: python3 scripts/test_client_gateway.py target/debug/examples/pilot_session
+      - name: Validate cgroup supervisor contract
+        run: python3 scripts/test_cgroup_fixture.py
+      - name: Exercise real kernel controls in dedicated delegated service
+        shell: bash
+        run: |
+          unit="ogib-fixture-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.toolchain }}"
+          sudo systemd-run --unit="$unit" --wait --pipe --collect \
+            --property=Delegate=yes --property="User=$(id -un)" \
+            --property="WorkingDirectory=$PWD" \
+            --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
+            /usr/bin/python3 "$PWD/scripts/test_cgroup_fixture.py" --delegated
