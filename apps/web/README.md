@@ -1,6 +1,6 @@
 # OGIB World — public pilot (W0/W1, partial)
 
-This is the browser frontend for the existing four numeric public environments, not the planned integrated world, an official benchmark, or strict FC. It uses the same Rust Episode transitions and scoring. The page intentionally gives goal/action descriptions and a visible history; D3 is assisted practice, not a controlled memory study. All state is public, editable by the player, and non-authoritative. No telemetry, server, registration, private data or hosted deployment is included.
+This is the browser frontend for the existing four numeric public environments, not the planned integrated world, an official benchmark, or strict FC. It uses the same Rust Episode transitions and scoring. The page intentionally gives goal/action descriptions and a visible history; D3 is assisted practice, not a controlled memory study. All state is public, editable by the player, and non-authoritative. No telemetry, application server, registration or private data is included. GitHub Pages serves only the public practice HTML and WASM.
 
 ## Run locally
 
@@ -14,6 +14,12 @@ From the repository root, with Rust >=1.85, the wasm32-unknown-unknown standard 
 Open http://127.0.0.1:8000/ in a modern browser. If using Windows PowerShell, use Copy-Item instead of cp and python instead of python3 as appropriate. Stop the local server with Ctrl+C. Do not expose this development server publicly. If CARGO_TARGET_DIR is customized, copy from that directory instead. Install the Rust target separately if missing (rustup target add wasm32-unknown-unknown, requires access to the Rust distribution). No npm, third-party Rust crates, hosted inference or external runtime resources.
 
 The page has four missions, selectable public u64 seeds, action budgets 0–256, observation/action history and explicit terminal states. Starting a new public practice session discards previous state. This would be an impermissible reset loophole in formal evaluation; do not use this client for that purpose.
+
+## GitHub Pages
+
+Owner authorized public demo hosting on 2026-12-16. The configured site is https://xmeta.github.io/OGIB/ . This URL is not evidence of a successful deployment.
+
+The Public web pilot workflow runs tests and stages only index.html and ogib_web.wasm. The Pages artifact and deploy job are restricted to xmeta/OGIB main (push or manual dispatch); pull requests cannot deploy. The deploy job receives Pages and OIDC permissions only after build/tests pass, then verifies the public HTML/WASM SHA-256 digests against the staged bytes. Do not deploy unreviewed changes or private evaluation material. The first publication requires exact-head CI, genuine independent review, merge, and successful main deployment/verification. No license change is implied.
 
 ## Boundary / ABI
 
@@ -32,4 +38,4 @@ On Windows use the .exe native binary. The parity script compares full decoded r
 
 ## Next
 
-Add browser E2E and build artifacts after review; visual world, FC, integrated domains, research data and official server are separate later work. Keep dependency-minimal design unless measured needs justify additional libraries. License and public hosting remain subject to owner decisions.
+Add browser E2E and build artifacts after review; visual world, FC, integrated domains, research data and official server are separate later work. Keep dependency-minimal design unless measured needs justify additional libraries. Project license remains subject to owner decision. Public demo hosting is authorized; formal evaluation hosting remains separate.
