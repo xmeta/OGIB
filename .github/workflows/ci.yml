@@ -119,3 +119,5 @@ jobs:
         run: python3 scripts/test_opaque_baselines.py target/debug/examples/fc_opaque_session target/debug/examples/binary_grade
       - name: Calibrate public bilateral finite baselines
         run: python3 scripts/test_bilateral_baselines.py target/debug/examples/fc_exchange_session target/debug/examples/binary_grade
+      - name: Exercise paired Civilization ablations
+        run: python3 scripts/test_civilization_ablations.py target/debug/examples/civilization_session target/debug/examples/binary_grade
