@@ -1,4 +1,4 @@
-use ogib::{pilot_mean, reference, verify_replay, DOMAINS};
+use ogib::{pilot_mean, reference, verify_replay, TrialId, DOMAINS, PILOT_PROTOCOL_VERSION};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -15,12 +15,13 @@ fn main() -> ExitCode {
         Ok(value) => value.unwrap_or(32),
         Err(_) => { eprintln!("invalid action budget"); return ExitCode::from(2); }
     };
-    let reports: Vec<_> = DOMAINS.iter().map(|d| reference(*d, seed, budget)).collect();
-    println!("PUBLIC DEVELOPMENT PILOT — NOT OFFICIAL");
+    let plan: Vec<TrialId> = DOMAINS.iter().map(|&d| (d, seed)).collect();
+    let reports: Vec<_> = plan.iter().map(|&(d, s)| reference(d, s, budget)).collect();
+    println!("PUBLIC DEVELOPMENT PILOT — NOT OFFICIAL (protocol {})", PILOT_PROTOCOL_VERSION);
     for r in &reports {
         println!("{:?}: {:?}, actions={}/{}, replay={}", r.domain, r.status, r.used, r.budget, verify_replay(r));
     }
-    match pilot_mean(&reports) {
+    match pilot_mean(&plan, budget, &reports) {
         Some(score) => {
             println!("pilot_mean={:.3}", score);
             if score == 1.0 { ExitCode::SUCCESS } else { ExitCode::from(1) }

@@ -14,6 +14,8 @@ Requires Rust 1.85+ and Cargo; no third-party crates or network access required.
 
 The demo runs a trusted reference policy in four small generated environments: abstraction, causal discovery, memory, and engineering. The optional final argument limits actions per episode (default 32). A zero budget must fail. Public seeds, generators and answers are **not** hidden evaluation assets. These scores only demonstrate the protocol; they do not measure AGI.
 
+Public pilot protocol 2: every `act` call returns both its observation/error and post-call status. A final probe or advance can return a useful observation with `Exhausted`; subsequent calls are rejected without changing the trace. The demo fixes the `(domain, seed)` trial plan and common action budget before execution. `pilot_mean` requires exactly one terminal replay-consistent report per planned trial and all four domains; missing, duplicate, unexpected, mixed-budget and tampered reports are rejected. Same-seed repetitions are unsupported. This checks consistency against the supplied plan, not its authenticity or preregistration. CLI exit codes: 0 all passed, 1 valid but not all passed, 2 invalid arguments/results. Protocol 2 changes action/report and aggregation APIs; protocol 1 results must not be treated as protocol 2 evidence.
+
 The current verifier checks a frozen action trace via replay; this is a development consistency check, not an independent security boundary. Arbitrary untrusted agent code, hidden holdouts, metered external inference, persistent learning and human calibration are not yet supported. Do not submit private test material to this repository.
 
 ## Development
