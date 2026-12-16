@@ -42,12 +42,49 @@ evaluated agent. Summary is written only after all sessions return and
 reference feasibility succeeds. This is not authenticated evidence or
 a secure sandbox. Revision is declared, not an executable attestation.
 
+The v1 manifest bytes are frozen at SHA-256
+`36a6a1e9ce913130f2513d6d0fa06c0a8da4b8b7d27a6758b45ab3b94aaf23d1`.
+Any change (including whitespace) requires a new explicitly versioned suite;
+old evidence and scoring are not rewritten.
+
 CI validates strict manifest schema, unique case IDs and distinct parameter
 tuples, family counts, budgets, positive-condition constraints and malformed
 inputs. It runs every case with both policies on both Rust versions; emits
-per-family results and the full per-case report. Temporary run directories
-are removed after the CI step; summary hashes in logs do not imply archived
-raw traces. Locally a new output directory preserves plans, traces and
-receipts. Next: actual D6/D7 task construction, alternate solutions,
+per-family results and the full per-case report. Historical schema-1 summaries did not archive raw traces in CI.
+Schema 2 retains the same 24 cases, policy labels and score semantics,
+but binds the suite, policy/gateway/differential components and five
+executables (including the offline grader) to the summary. It validates
+the exact persisted text receipt and both plan copies, and replays the
+declared fixed policy against the verified observation history in text
+and binary modes; an alternative valid solution is not evidence of the
+named reference policy. The summary is atomically published only after
+successful completion. A separate verification command recomputes every
+row and compares the complete summary.
+
+CI archives the verified public suite directory and exact five trusted
+executables per toolchain, with provisional 14-day retention. It tests
+missing and altered receipts, frozen manifest changes, off-policy valid
+solutions, binary policy relabeling, trace changes and summary tampering.
+Only these public operator artifacts are archived; no secret material or
+arbitrary agent code. Downloaded files must be treated as untrusted until
+the operator verifies their origin; never execute an arbitrary downloaded
+grader. Use an independently trusted matching source checkout and matching
+trusted binaries for replay. GitHub's checkout SHA may be a merge candidate;
+the declared SHA and hashes do not attest provenance or execution history.
+An expired archive or unavailable matching binaries means raw replay is
+unavailable, not a pass. No authenticated signature, independent review,
+official isolation or human/model calibration is provided by this change.
+
+To reverify a local evidence directory with the corresponding trusted binaries:
+
+```sh
+python3 scripts/public_calibration.py verify REVISION EVIDENCE/suite \
+  EVIDENCE/bin/pilot_session EVIDENCE/bin/fc_opaque_session \
+  EVIDENCE/bin/fc_exchange_session EVIDENCE/bin/civilization_session \
+  EVIDENCE/bin/binary_grade
+```
+
+The zero fixture uses the same cap, not necessarily the same action
+consumption. It is not a matched random, shortcut or strong-search control. Next: actual D6/D7 task construction, alternate solutions,
 stronger/rand baselines, expanded structural families, human consent and
 calibration, independent hidden split. P2 acceptance remains open.
