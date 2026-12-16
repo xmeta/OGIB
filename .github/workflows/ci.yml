@@ -99,3 +99,15 @@ jobs:
           python3 scripts/test_civilization_wire.py target/debug/examples/civilization_session
       - name: Exercise shared public binary pipe gateway
         run: python3 scripts/test_binary_gateway.py target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session
+      - name: Exercise measured isolated binary gateway
+        shell: bash
+        run: |
+          stage="$(sudo mktemp -d /run/ogib-isolation.XXXXXX)"
+          sudo chown "$(id -u):$(id -g)" "$stage"
+          trap 'find "$stage" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; sudo rmdir -- "$stage"' EXIT
+          unit="ogib-fixture-binary-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.toolchain }}"
+          sudo systemd-run --unit="$unit" --wait --pipe --collect \
+            --property=Delegate=yes --property="User=$(id -un)" \
+            --property="WorkingDirectory=$PWD" \
+            --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
+            /usr/bin/python3 "$PWD/scripts/test_isolation_fixture.py" "$stage" "$PWD/target/debug/examples/pilot_session" --measured "$PWD/target/born_client" --binary "$PWD/target/debug/examples/fc_opaque_session" "$PWD/target/debug/examples/fc_exchange_session" "$PWD/target/debug/examples/civilization_session" Tests.test_measured_binary_gateway

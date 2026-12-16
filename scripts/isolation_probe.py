@@ -76,7 +76,7 @@ def checks(root,operator_uid,operator_pid,operator_net):
     }
 
 def main():
-    if len(sys.argv)!=6 or sys.argv[1] not in ("probe","reference","zero","measured-reference","measured-zero"):
+    if len(sys.argv)!=6 or sys.argv[1] not in ("probe","reference","zero","measured-reference","measured-zero","binary-opaque-goal-reference","binary-opaque-goal-zero","binary-bilateral-reference","binary-bilateral-zero","binary-civilization-reference","binary-civilization-zero"):
         return 2
     mode=sys.argv[1]
     root=pathlib.Path(sys.argv[2])
@@ -91,10 +91,15 @@ def main():
     # Every actual client run checks the same boundary before handling frames.
     # Its stdout remains exclusively the existing request protocol.
     sys.path.insert(0,str(root))
-    from born_client_policy import main as client
-    measured=mode.startswith("measured-")
-    sys.argv=[str(root/"born_client_policy.py"),mode.removeprefix("measured-")]
-    rc=client()
+    if mode.startswith("binary-"):
+        from binary_fixture_policy import client
+        measured=True
+        rc=client(mode)
+    else:
+        from born_client_policy import main as client
+        measured=mode.startswith("measured-")
+        sys.argv=[str(root/"born_client_policy.py"),mode.removeprefix("measured-")]
+        rc=client()
     if measured and rc==0:
         # Trusted fixture only: hold the terminal boundary for kernel sampling.
         print("OGIB_TERMINAL "+json.dumps(results,sort_keys=True),file=sys.stderr,flush=True)
