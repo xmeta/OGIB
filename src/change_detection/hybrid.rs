@@ -3,6 +3,7 @@
 use super::{mix,View,WORLDS,VISITS,EPISODES,BUDGET,UNKNOWN};
 
 pub mod pooled;
+pub mod information;
 
 pub const VERSION:u8=1;
 pub const MEMORY_BYTES:u8=7;

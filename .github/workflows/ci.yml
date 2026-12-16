@@ -131,3 +131,5 @@ jobs:
         run: cargo run --locked --offline --example transfer_memory_controls
       - name: Compare pooled long-memory recheck policies
         run: cargo run --locked --offline --example pooled_change_summary
+      - name: Compare information-value long-memory policies
+        run: cargo run --locked --offline --example information_change_summary
