@@ -1,6 +1,8 @@
 //! Public deterministic development environments, not a secure evaluation runner.
 use std::collections::HashSet;
 
+pub mod factory;
+
 /// Public pilot action/report/scoring contract version (not the proposed v1 benchmark).
 pub const PILOT_PROTOCOL_VERSION: u32 = 2;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

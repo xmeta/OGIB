@@ -18,6 +18,16 @@ Public pilot protocol 2: every `act` call returns both its observation/error and
 
 The current verifier checks a frozen action trace via replay; this is a development consistency check, not an independent security boundary. Arbitrary untrusted agent code, hidden holdouts, metered external inference, persistent learning and human calibration are not yet supported. Do not submit private test material to this repository.
 
+## Dynamic factory handoff pilot (public D5)
+
+Inspired by [FactorioBench](docs/factorio-bench-reference.md), without copying its implementation or requiring the game. See the [task](tasks/public/factory-buffer-v1/instruction.md). Build a trusted grader, freeze the submitted 10 bytes and simulate three public scenarios:
+
+    cargo build --locked --offline --example factory_grade
+    python3 scripts/factory_handoff.py target/debug/examples/factory_grade 4f474942463105080909 /tmp/ogib-factory-example
+    cargo run --locked --offline --example factory_grade -- 4f474942463103040303
+
+The first design passes all scenarios; the second passes nominal but fails fault tests (exit 1). The wrapper writes a SHA-256-bound receipt and frozen bytes into a new directory. Use a trusted evaluator workspace and binary; this does not provide hostile-process isolation. Python 3 standard library only for the optional wrapper; Rust grader remains dependency-free. Public stress tests are not a hidden holdout or an official AGI score.
+
 ## Development
 
 See [AGENTS.md](AGENTS.md). Development is tracked in [Issue #1](https://github.com/xmeta/OGIB/issues/1).

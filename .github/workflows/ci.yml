@@ -30,3 +30,7 @@ jobs:
           cargo run --locked --offline -- demo 42 0
           rc=$?
           test "$rc" -eq 1
+      - name: Build and verify public factory handoff
+        run: |
+          cargo build --locked --offline --example factory_grade
+          python3 scripts/test_factory_handoff.py target/debug/examples/factory_grade
