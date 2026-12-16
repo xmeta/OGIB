@@ -95,3 +95,82 @@ def verify(out,plan,exe,launcher,policy):
     actual=gateway.contract.strict_json(gateway.read_limited(pathlib.Path(out)/"combined.json",16384))
     if not gateway.contract.exact(actual,expected):raise ValueError("combined record mismatch")
     return actual
+
+# V2: separately retained expected attempt identity, not authentication.
+def manifest(plan,exe,launcher,policy,unit,judge_group,attempt_id):
+    if policy not in ("reference","zero") or not valid_unit(unit):
+        raise ValueError("invalid planned identity")
+    if type(attempt_id) is not str or re.fullmatch(r"[0-9a-f]{32}",attempt_id) is None:
+        raise ValueError("invalid attempt ID")
+    if type(judge_group) is not str or not re.fullmatch(
+            r"/sys/fs/cgroup/system.slice/ogib-fixture-[A-Za-z0-9_.-]+\.service/ogib-fixture-[a-zA-Z0-9_]+",judge_group):
+        raise ValueError("invalid judge group")
+    raw=gateway.read_limited(plan,gateway.MAX_PLAN)
+    p=gateway.load_plan(raw)
+    return {"schema":2,"kind":"trusted-measured-attempt-manifest","attempt_id":attempt_id,
+            "run_id":p["run_id"],"repeat":p["repeat"],"policy":policy,
+            "worker_unit":unit,"judge_group":judge_group,
+            "plan_sha256":hashlib.sha256(raw).hexdigest(),"executable_sha256":sha(exe),
+            "component_sha256":components(launcher)}
+
+def canonical(x):
+    import json
+    return json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=True,allow_nan=False).encode("ascii")
+
+def manifest_digest(m):
+    return hashlib.sha256(canonical(m)).hexdigest()
+
+def attempt_plan(plan,m):
+    p=gateway.load_plan(gateway.read_limited(plan,gateway.MAX_PLAN))
+    # Bind the gateway itself to the attempt even when logical plans repeat.
+    p["run_id"]=m["attempt_id"]
+    return canonical(p)
+
+def envelope(m,kind,payload):
+    return {"schema":2,"kind":kind,"attempt_id":m["attempt_id"],
+            "manifest_sha256":manifest_digest(m),"payload":payload}
+
+def unwrap(x,m,kind):
+    exact_keys(x,{"schema","kind","attempt_id","manifest_sha256","payload"})
+    if not gateway.contract.exact(x,envelope(m,kind,x["payload"])):
+        raise ValueError("attempt binding mismatch")
+    return x["payload"]
+
+def expected_v2(out,plan,exe,launcher,policy,expected_manifest):
+    out=pathlib.Path(out)
+    def load(name):return gateway.contract.strict_json(gateway.read_limited(out/name,16384))
+    if type(expected_manifest) is not dict:raise ValueError("expected manifest required")
+    m=manifest(plan,exe,launcher,policy,expected_manifest.get("worker_unit"),
+               expected_manifest.get("judge_group"),expected_manifest.get("attempt_id"))
+    if not gateway.contract.exact(m,expected_manifest) or not gateway.contract.exact(load("manifest.json"),m):
+        raise ValueError("manifest mismatch")
+    effective=out/"attempt-plan.json"
+    if gateway.read_limited(effective,gateway.MAX_PLAN)!=attempt_plan(plan,m):
+        raise ValueError("attempt plan mismatch")
+    sample=unwrap(load("isolation-v2.json"),m,"isolation")
+    cleanup=unwrap(load("cleanup-v2.json"),m,"cleanup")
+    validate_sample(sample);validate_cleanup(cleanup)
+    if sample["unit"]!=m["worker_unit"] or cleanup["judge"]["group"]!=m["judge_group"]:
+        raise ValueError("lifecycle identity mismatch")
+    if not gateway.contract.exact(sample,load("isolation.json")) or not gateway.contract.exact(cleanup,load("cleanup.json")):
+        raise ValueError("payload mismatch")
+    v1=expected_record(out,effective,exe,launcher,policy)
+    if not gateway.contract.exact(v1,load("combined.json")):
+        raise ValueError("inner record mismatch")
+    failure=load("failure.json")
+    if not gateway.contract.exact(failure,{"schema":2,"attempt_id":m["attempt_id"],"primary_error":None}):
+        raise ValueError("execution failure record")
+    return {"schema":2,"kind":"trusted-measured-attempt","public_pilot":True,
+            "attempt_id":m["attempt_id"],"manifest_sha256":manifest_digest(m),
+            "status":v1["status"],"policy":policy,
+            "isolation_sha256":sha(out/"isolation-v2.json"),
+            "cleanup_sha256":sha(out/"cleanup-v2.json"),
+            "failure_sha256":sha(out/"failure.json"),
+            "combined_v1_sha256":sha(out/"combined.json"),
+            "gateway_receipt_sha256":v1["gateway_receipt_sha256"]}
+
+def verify_v2(out,plan,exe,launcher,policy,expected_manifest):
+    expected=expected_v2(out,plan,exe,launcher,policy,expected_manifest)
+    actual=gateway.contract.strict_json(gateway.read_limited(pathlib.Path(out)/"attempt.json",16384))
+    if not gateway.contract.exact(actual,expected):raise ValueError("attempt record mismatch")
+    return actual
