@@ -10,6 +10,7 @@ pub mod production_network;
 pub mod transformation;
 pub mod typed_production;
 pub mod civilization;
+pub mod long_memory;
 
 /// Public pilot action/report/scoring contract version (not the proposed v1 benchmark).
 pub const PILOT_PROTOCOL_VERSION: u32 = 2;
