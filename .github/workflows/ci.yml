@@ -125,3 +125,5 @@ jobs:
         run: |
           cargo build --locked --offline --example transfer_reference_summary
           python3 scripts/test_civilization_fresh_baselines.py target/debug/examples/civilization_session target/debug/examples/binary_grade target/debug/examples/transfer_reference_summary
+      - name: Compare hybrid long-memory change policies
+        run: cargo run --locked --offline --example hybrid_change_summary
