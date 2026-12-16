@@ -73,3 +73,15 @@ jobs:
           sudo chown "$(id -u):$(id -g)" "$stage"
           trap 'find "$stage" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; sudo rmdir -- "$stage"' EXIT
           python3 scripts/test_isolation_fixture.py "$stage" "$PWD/target/debug/examples/pilot_session"
+      - name: Exercise measured restricted client with independent gateway lifecycle
+        shell: bash
+        run: |
+          stage="$(sudo mktemp -d /run/ogib-isolation.XXXXXX)"
+          sudo chown "$(id -u):$(id -g)" "$stage"
+          trap 'find "$stage" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +; sudo rmdir -- "$stage"' EXIT
+          unit="ogib-fixture-measured-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ matrix.toolchain }}"
+          sudo systemd-run --unit="$unit" --wait --pipe --collect \
+            --property=Delegate=yes --property="User=$(id -un)" \
+            --property="WorkingDirectory=$PWD" \
+            --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
+            /usr/bin/python3 "$PWD/scripts/test_isolation_fixture.py" "$stage" "$PWD/target/debug/examples/pilot_session" --measured "$PWD/target/born_client" Tests.test_measured_gateway

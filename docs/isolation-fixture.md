@@ -9,3 +9,6 @@ Limitations: tests cover selected systemd settings, not complete adversarial esc
 Reference: systemd.exec(5), https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html (DynamicUser, filesystem, network, capability and process restrictions).
 
 Review 6366074024 identified the sentinel check failing in both jobs of run 49735723240. The prior Boolean probe did not distinguish a successful open from unexpected errno; the cause of that observed failure was not established. Explicit stage ReadOnlyPaths and stricter synthetic mount/errno probes are the corrective design. No DAC substitute, removed test or unconfined fallback.
+
+## Measured fixture extension
+See [measured-isolation-fixture.md](measured-isolation-fixture.md). Stage read-only status is now also an explicit sentinel acceptance condition. The previous fixture remains as a separate regression.
