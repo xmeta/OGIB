@@ -284,6 +284,28 @@ mod tests{
         }
     }
     #[test]
+    fn exhaustive_static_priority_baseline(){
+        fn visit(order:&mut [u8;6],k:usize,g:&FrozenGraph,law:Law,counts:&mut [usize;15]){
+            if k==order.len(){
+                let c=FrozenController::capture(g,&policy(&[],*order)).unwrap();
+                let r=grade(law,&c);
+                assert!(verify(law,&c,&r));
+                counts[r.scenarios.iter().filter(|s|s.unmet==0).count()]+=1;
+                return;
+            }
+            for j in k..order.len(){
+                order.swap(k,j);visit(order,k+1,g,law,counts);order.swap(k,j);
+            }
+        }
+        for (law,id) in [(Law::First,0),(Law::Second,1)]{
+            let g=graph(id,[4,3,3,1,1,2]);
+            let mut counts=[0usize;15];
+            visit(&mut UP.clone(),0,&g,law,&mut counts);
+            assert_eq!(counts.iter().sum::<usize>(),720);
+            assert_eq!((counts[7],counts[8],counts[14]),(360,240,120));
+        }
+    }
+    #[test]
     fn rule_fields_and_first_match(){
         let g=graph(0,[4,3,3,1,1,2]);
         let cases=[([0,2,1],0),([1,0,1],1),([2,0,2],2),([3,0,1],3),([4,0,1],4)];

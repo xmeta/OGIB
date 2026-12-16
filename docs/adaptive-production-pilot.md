@@ -22,3 +22,6 @@ Development JS arithmetic checked the comparison before Rust implementation. Thi
 ## Verification
 
 Independent byte-level policy interpreter and staged token-bag simulator reconstruct every record, not only the final score. Test all five fields, first-match precedence, matched controls, malformed policy/permutation/indices/thresholds, immutable graph association, tampered observation/branch/order/metric/grade, 432 capacity/threshold/order/law combinations, per-node and global material conservation, power, fault and snapshot bounds. Both implementations share validated artifact formats; no security boundary, provenance, external agent, hidden families, statistical calibration or independent administrative verification. Next: richer controller expressiveness, observation-only interactive policies and scientific/communication/production integration with matched ablations, separate measured resource budget and sealed evaluation.
+
+## Reviewed exhaustive static baseline
+Review 6365178405 (#23) reported 720 static permutations: 360 pass 7 scenarios, 240 pass 8, 120 pass all 14. Rust now enumerates all 720 in each law and compares the complete grades against the token reference. The best static baseline equals the adaptive baseline on this fixture; no necessity claim. This does not change scoring.
