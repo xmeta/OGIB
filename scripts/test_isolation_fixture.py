@@ -51,7 +51,8 @@ def service(mode):
         "DynamicUser":"yes","NoNewPrivileges":"yes","CapabilityBoundingSet":"",
         "AmbientCapabilities":"","ProtectSystem":"strict","ProtectHome":"yes",
         "PrivateTmp":"yes","PrivateDevices":"yes","PrivateIPC":"yes",
-        "PrivateNetwork":"yes","RestrictAddressFamilies":"none",
+        "PrivateNetwork":"yes","SystemCallFilter":"~socket",
+        "SystemCallErrorNumber":"EPERM",
         "SystemCallArchitectures":"native","RestrictNamespaces":"yes",
         "ProtectControlGroups":"yes","ProtectKernelTunables":"yes",
         "ProtectKernelModules":"yes","ProtectKernelLogs":"yes","ProtectProc":"invisible",
@@ -112,18 +113,24 @@ class Tests(unittest.TestCase):
             ("abstract",1,"zero","failed"),("causal",2,"reference","exhausted")]:
             with self.subTest(domain=domain,mode=mode,status=want),tempfile.TemporaryDirectory() as td:
                 root=pathlib.Path(td);src=root/"plan.json";out=root/"result"
+                worker_log=root/"worker.stderr";judge_log=root/"judge.stderr"
                 src.write_text(json.dumps(plan(domain,budget)))
                 unit,args=service(mode)
                 worker=judge=None
                 try:
-                    worker=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
-                                            stderr=subprocess.DEVNULL,bufsize=0)
-                    judge=subprocess.Popen([sys.executable,str(SCRIPTS/"client_gateway.py"),
-                        str(EXE),str(src),str(out)],stdin=worker.stdout,stdout=worker.stdin,
-                        stderr=subprocess.DEVNULL,close_fds=True)
+                    with worker_log.open("wb") as we, judge_log.open("wb") as je:
+                        worker=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                                stderr=we,bufsize=0)
+                        judge=subprocess.Popen([sys.executable,str(SCRIPTS/"client_gateway.py"),
+                            str(EXE),str(src),str(out)],stdin=worker.stdout,stdout=worker.stdin,
+                            stderr=je,close_fds=True)
                     worker.stdout.close();worker.stdin.close()
-                    self.assertEqual(judge.wait(timeout=15),0)
-                    self.assertEqual(worker.wait(timeout=15),0)
+                    judge_rc=judge.wait(timeout=15)
+                    worker_rc=worker.wait(timeout=15)
+                    def log(path):
+                        with path.open("rb") as f:return f.read(4096).decode(errors="replace")
+                    self.assertEqual((judge_rc,worker_rc),(0,0),
+                        "gateway: "+log(judge_log)+"; worker: "+log(worker_log))
                     self.assertTrue(inactive(unit))
                     self.assertEqual(gateway.verify(out,src,EXE)["status"],want)
                     self.assert_unchanged()

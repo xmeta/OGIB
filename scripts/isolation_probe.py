@@ -64,7 +64,8 @@ def main():
     if mode=="probe":
         print(json.dumps(results,sort_keys=True),flush=True)
     if not all(results.values()):
-        print("synthetic isolation preflight failed",file=sys.stderr)
+        print("synthetic isolation preflight failed: "+",".join(
+            name for name,value in results.items() if not value),file=sys.stderr)
         return 2
     if mode=="probe":return 0
     # Every actual client run checks the same boundary before handling frames.
