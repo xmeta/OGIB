@@ -9,3 +9,4 @@
 - Treat all agent artifacts as untrusted. Never execute arbitrary agent code on a host with credentials, private data or repository write permissions. No unrestricted network, real-world operations or self-modification outside a sandbox.
 - Changes must include positive, negative and boundary tests, actual test results and limits. Use reproducible seeds, exact source versions, and logs. Do not describe replay using the same transition implementation as independent validation.
 - PR must pass exact-head CI and genuine independent review before merge; verify main regression and synchronize related Issues after merge. Report unavailable gates honestly.
+- Apply [development operations](docs/development-operations.md) for task readiness, scheduling, evidence tracking and research validation. Existing specification, threat model, permissions and acceptance gates remain authoritative.
