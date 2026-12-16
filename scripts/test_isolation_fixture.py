@@ -143,7 +143,7 @@ def snapshot(unit,log,deadline):
     evidence.validate_sample(sample)
     return sample
 
-def measured_run(src,out,mode):
+def measured_run(src,out,mode,*,v2=False):
     # Separate dedicated gateway cgroup from #30; restricted worker runs
     # as a distinct transient service. Never launch arbitrary agent code.
     out.mkdir(mode=0o700)
@@ -154,15 +154,23 @@ def measured_run(src,out,mode):
     unit,args=service("measured-"+mode)
     worker=judge=group=sample=None
     failure=None
+    expected_manifest=None
+    effective=src
     cleanup={"service_inactive":False,"worker_group_empty_or_absent":False,
              "worker_reaped":False,"judge":None,"errors":[]}
     worker_log=out/"worker.stderr";judge_log=out/"judge.stderr"
     try:
         group=cg.prepare(PARENT,evidence.JUDGE_LIMITS)
+        if v2:
+            expected_manifest=evidence.manifest(src,EXE,LAUNCHER,mode,unit,str(group),uuid.uuid4().hex)
+            born.atomic_json(out/"manifest.json",expected_manifest)
+            effective=out/"attempt-plan.json"
+            with effective.open("xb") as stream:
+                stream.write(evidence.attempt_plan(src,expected_manifest))
         with worker_log.open("wb") as we,judge_log.open("wb") as je:
             worker=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                     stderr=we,bufsize=0)
-            judge=subprocess.Popen([str(LAUNCHER),str(group),"gateway",str(EXE),str(src),
+            judge=subprocess.Popen([str(LAUNCHER),str(group),"gateway",str(EXE),str(effective),
                 str(out/"gateway")],cwd=SCRIPTS.parent,stdin=worker.stdout,stdout=worker.stdin,
                 stderr=je,close_fds=True)
         worker.stdout.close()
@@ -200,6 +208,10 @@ def measured_run(src,out,mode):
             (STAGE/name).read_bytes()==b"public fixture"
             for name in ("synthetic-seed","synthetic-receipt","readonly-sentinel","hidden/public-mode"))) is True
         born.atomic_json(out/"cleanup.json",cleanup)
+        if v2:
+            born.atomic_json(out/"failure.json",{"schema":2,
+                "attempt_id":None if expected_manifest is None else expected_manifest["attempt_id"],
+                "primary_error":None if failure is None else type(failure).__name__+": "+str(failure)})
     if failure is not None:raise RuntimeError("invalid measured fixture") from failure
     evidence.validate_cleanup(cleanup)
     if worker.returncode!=0 or judge.returncode!=0:raise RuntimeError("nonzero process exit")
@@ -208,8 +220,14 @@ def measured_run(src,out,mode):
     for name in evidence.STAGED:
         if evidence.sha(STAGE/name)!=hashes[name]:raise RuntimeError("staged code changed")
     born.atomic_json(out/"isolation.json",sample)
-    record=evidence.expected_record(out,src,EXE,LAUNCHER,mode)
+    record=evidence.expected_record(out,effective,EXE,LAUNCHER,mode)
     born.atomic_json(out/"combined.json",record)
+    if v2:
+        born.atomic_json(out/"isolation-v2.json",evidence.envelope(expected_manifest,"isolation",sample))
+        born.atomic_json(out/"cleanup-v2.json",evidence.envelope(expected_manifest,"cleanup",cleanup))
+        final=evidence.expected_v2(out,src,EXE,LAUNCHER,mode,expected_manifest)
+        born.atomic_json(out/"attempt.json",final)
+        return expected_manifest,final
     return record
 
 class Tests(unittest.TestCase):
@@ -268,6 +286,54 @@ class Tests(unittest.TestCase):
                 bad=dict(result);bad["policy"]="zero" if mode=="reference" else "reference"
                 born.atomic_json(out/"combined.json",bad)
                 with self.assertRaises(ValueError):evidence.verify(out,src,EXE,LAUNCHER,mode)
+    @unittest.skipUnless(MEASURED,"explicit delegated measured fixture required")
+    def test_attempt_binding_and_failure(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=pathlib.Path(td);src=root/"plan.json";src.write_text(json.dumps(plan("causal",3)))
+            a,b=root/"a",root/"b"
+            ma,ra=measured_run(src,a,"reference",v2=True)
+            mb,rb=measured_run(src,b,"reference",v2=True)
+            self.assertNotEqual(ma["attempt_id"],mb["attempt_id"])
+            self.assertEqual(evidence.verify_v2(a,src,EXE,LAUNCHER,"reference",ma),ra)
+            self.assertEqual(evidence.verify_v2(b,src,EXE,LAUNCHER,"reference",mb),rb)
+            with self.assertRaises(ValueError):
+                evidence.verify_v2(a,src,EXE,LAUNCHER,"reference",mb)
+            for name in ("isolation-v2.json","cleanup-v2.json","manifest.json","attempt-plan.json",
+                         "gateway/receipt.json","gateway/plan.json","failure.json"):
+                path=a/name;original=path.read_bytes()
+                path.write_bytes((b/name).read_bytes())
+                with self.assertRaises(ValueError):
+                    evidence.verify_v2(a,src,EXE,LAUNCHER,"reference",ma)
+                path.write_bytes(original)
+            for name,kind,legacy in (("isolation-v2.json","isolation","isolation.json"),
+                                      ("cleanup-v2.json","cleanup","cleanup.json")):
+                path=a/name;old=path.read_bytes();old_legacy=(a/legacy).read_bytes()
+                other=json.loads((b/name).read_bytes())["payload"]
+                born.atomic_json(path,evidence.envelope(ma,kind,other))
+                born.atomic_json(a/legacy,other)
+                with self.assertRaises(ValueError):
+                    evidence.expected_v2(a,src,EXE,LAUNCHER,"reference",ma)
+                path.write_bytes(old);(a/legacy).write_bytes(old_legacy)
+            # Even a complete gateway from the other run has the wrong
+            # effective plan; the outer hash is not the only check.
+            shutil.copytree(a/"gateway",a/"saved")
+            shutil.rmtree(a/"gateway")
+            shutil.copytree(b/"gateway",a/"gateway")
+            with self.assertRaises(ValueError):
+                evidence.expected_v2(a,src,EXE,LAUNCHER,"reference",ma)
+            shutil.rmtree(a/"gateway");(a/"saved").rename(a/"gateway")
+            self.assertEqual(evidence.verify_v2(a,src,EXE,LAUNCHER,"reference",ma),ra)
+            from unittest.mock import patch
+            failed=root/"failed"
+            with patch(__name__+".snapshot",side_effect=OSError("injected sample failure")):
+                with self.assertRaisesRegex(RuntimeError,"invalid measured fixture"):
+                    measured_run(src,failed,"reference",v2=True)
+            self.assertFalse((failed/"attempt.json").exists())
+            self.assertFalse((failed/"combined.json").exists())
+            cleanup=json.loads((failed/"cleanup.json").read_bytes())
+            evidence.validate_cleanup(cleanup)
+            self.assertIn("injected sample failure",json.loads((failed/"failure.json").read_bytes())["primary_error"])
+            self.assertFalse(list(PARENT.glob("ogib-fixture-*")))
     def test_actual_gateway(self):
         for domain,budget,mode,want in [
             ("abstract",1,"reference","passed"),("causal",3,"reference","passed"),

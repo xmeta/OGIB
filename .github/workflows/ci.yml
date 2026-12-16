@@ -84,4 +84,4 @@ jobs:
             --property=Delegate=yes --property="User=$(id -un)" \
             --property="WorkingDirectory=$PWD" \
             --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
-            /usr/bin/python3 "$PWD/scripts/test_isolation_fixture.py" "$stage" "$PWD/target/debug/examples/pilot_session" --measured "$PWD/target/born_client" Tests.test_measured_gateway
+            /usr/bin/python3 "$PWD/scripts/test_isolation_fixture.py" "$stage" "$PWD/target/debug/examples/pilot_session" --measured "$PWD/target/born_client" Tests.test_measured_gateway Tests.test_attempt_binding_and_failure
