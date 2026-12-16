@@ -1,5 +1,6 @@
 //! Public D3/D2 change-detection diagnostic. No private evaluation assets.
 pub mod hybrid;
+pub mod noisy;
 
 pub const VERSION:u8=1;
 pub const WORLDS:usize=6;
