@@ -125,9 +125,11 @@ pub fn reference(plan:Plan)->Report{
     }
     Report{plan,episodes,summary:s}
 }
-/// Independently reconstruct transcript, answers, evidence-derived carry
-/// and accounting. Shares generator and public format, not reference policy.
-/// Does not prove actions depended only on memory or authenticate a report.
+/// Verify a fixed diagnostic-policy report, including its condition-specific
+/// query schedule and prediction rule, transcript, carry and accounting.
+/// Independently checks the declared policy contract; does not call reference
+/// or choose_queries. Shares generator and public format. Not a general
+/// agent-trial verifier, authentication or isolation boundary.
 pub fn verify(r:&Report)->bool{
     if r.episodes.len()!=EPISODES{return false;}
     let truth=world(r.plan.seed);
@@ -138,6 +140,21 @@ pub fn verify(r:&Report)->bool{
         if e.view!=(View{world:w as u8,revision:rev as u8,clock:k as u16})
             ||e.memory_in.map(Memory::bytes)!=memory||!(1..=3).contains(&e.events.len()){return false;}
         let mut row=memory.map_or([255;3],|b|[b[1+3*w],b[2+3*w],b[3+3*w]]);
+        // These four labels identify fixed diagnostic policies, not arbitrary
+        // agent runs. Derive their allowed query schedule from the public
+        // sequence contract, separately from choose_queries().
+        let expected_queries:&[Action]=match r.plan.condition{
+            Condition::VersionAware if k<6=>&[Action::QueryBase,Action::QueryOffset],
+            Condition::VersionAware if k%60<6=>&[Action::QueryOffset],
+            Condition::Stale if k<6=>&[Action::QueryBase,Action::QueryOffset],
+            Condition::FreshMatched if k<18=>&[Action::QueryBase,Action::QueryOffset],
+            Condition::FreshFull=>&[Action::QueryBase,Action::QueryOffset],
+            _=>&[],
+        };
+        if e.events.len()!=expected_queries.len()+1
+            ||e.events.iter().zip(expected_queries).any(|(event,expected)|event.action!=*expected){
+            return false;
+        }
         let (mut base_seen,mut offset_seen)=(false,false);
         for (j,event) in e.events.iter().enumerate(){
             let last=j+1==e.events.len();
@@ -152,6 +169,12 @@ pub fn verify(r:&Report)->bool{
                 },
                 Action::Submit{base,offset,derived} if last=>{
                     if base>=16||offset>=16||derived>=16||event.reply!=Reply::Accepted{return false;}
+                    // Check the fixed policy's submitted prediction too:
+                    // evidence-derived known values, otherwise zero.
+                    let expected_base=if row[0]==255{0}else{row[0]};
+                    let expected_offset=if row[2]==255{0}else{row[2]};
+                    let expected_derived=((usize::from(expected_base)+usize::from(expected_offset)+k)&15) as u8;
+                    if (base,offset,derived)!=(expected_base,expected_offset,expected_derived){return false;}
                     let bc=base==truth.base[w];let oc=offset==truth.offset[w][rev];
                     let answer=(usize::from(truth.base[w])+usize::from(truth.offset[w][rev])+k)&15;
                     let dc=usize::from(derived)==answer;let pass=bc&&oc&&dc;
@@ -212,6 +235,35 @@ mod tests{
             if e.view.clock>=6{assert_eq!(a[1+3*w],b[1+3*w]);}assert!(e.passed);
         }
         for row in world(42).offset{for i in 0..REVISIONS{for j in i+1..REVISIONS{assert_ne!(row[i],row[j]);}}}
+    }
+    #[test]
+    fn rejects_cross_condition_relabeling_and_policy_deviation(){
+        let conditions=[Condition::VersionAware,Condition::Stale,Condition::FreshMatched,Condition::FreshFull];
+        for seed in [0,1,42,u64::MAX]{
+            for original in conditions{
+                let report=reference(Plan::new(seed,original));
+                assert!(verify(&report));
+                for label in conditions{
+                    let mut relabeled=report.clone();relabeled.plan.condition=label;
+                    assert_eq!(verify(&relabeled),original==label);
+                }
+            }
+        }
+        // Identical scores, carry, budget and query replies are not enough
+        // if the fixed reference policy's query order was changed.
+        let mut swapped=reference(Plan::new(42,Condition::FreshMatched));
+        swapped.episodes[0].events.swap(0,1);
+        assert!(!verify(&swapped));
+        // A self-consistent incorrect answer is still not the declared
+        // fixed reference prediction. Recompute the score and its totals.
+        let mut changed=reference(Plan::new(42,Condition::FreshFull));
+        let e=&mut changed.episodes[0];
+        if let Action::Submit{base,offset,derived}=e.events[2].action{
+            e.events[2].action=Action::Submit{base:(base+1)%16,offset,derived};
+        }else{panic!("expected submit");}
+        e.base_correct=false;e.passed=false;
+        changed.summary.base_correct-=1;changed.summary.passed-=1;
+        assert!(!verify(&changed));
     }
     #[test]
     fn invalid_memory_and_record_mutations(){
