@@ -14,7 +14,8 @@
 #include <unistd.h>
 
 int main(int argc, char **argv) {
-    int gateway = argc == 6 && !strcmp(argv[2], "gateway");
+    int binary = argc == 6 && !strcmp(argv[2], "binary-gateway");
+    int gateway = argc == 6 && (!strcmp(argv[2], "gateway") || binary);
     if (!gateway && (argc != 3 || (strcmp(argv[2], "reference") && strcmp(argv[2], "zero") &&
                       strcmp(argv[2], "stall")))) return 2;
     int fd = open(argv[1], O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
@@ -34,7 +35,7 @@ int main(int argc, char **argv) {
         if (gateway) {
             /* Operator-supplied trusted evaluator, plan and output only.
              * Fixed gateway script; its evaluator inherits this cgroup. */
-            char *const gv[] = {"/usr/bin/python3", "scripts/client_gateway.py",
+            char *const gv[] = {"/usr/bin/python3", binary ? "scripts/binary_gateway.py" : "scripts/client_gateway.py",
                                 argv[3], argv[4], argv[5], NULL};
             execve(gv[0], gv, env);
         } else {
