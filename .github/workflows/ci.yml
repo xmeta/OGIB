@@ -133,3 +133,5 @@ jobs:
         run: cargo run --locked --offline --example pooled_change_summary
       - name: Compare information-value long-memory policies
         run: cargo run --locked --offline --example information_change_summary
+      - name: Compare repeated changes and noisy observations
+        run: cargo run --locked --offline --example noisy_change_summary
