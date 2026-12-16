@@ -14,8 +14,9 @@
 #include <unistd.h>
 
 int main(int argc, char **argv) {
-    if (argc != 3 || (strcmp(argv[2], "reference") && strcmp(argv[2], "zero") &&
-                      strcmp(argv[2], "stall"))) return 2;
+    int gateway = argc == 6 && !strcmp(argv[2], "gateway");
+    if (!gateway && (argc != 3 || (strcmp(argv[2], "reference") && strcmp(argv[2], "zero") &&
+                      strcmp(argv[2], "stall")))) return 2;
     int fd = open(argv[1], O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0) { perror("open group"); return 2; }
     struct clone_args args = {0};
@@ -30,7 +31,15 @@ int main(int argc, char **argv) {
          * No agent-supplied executable or environment data. */
         char *const av[] = {"/usr/bin/python3", "-I", "scripts/born_client_policy.py", argv[2], NULL};
         char *const env[] = {"PATH=/usr/bin:/bin", "LANG=C.UTF-8", NULL};
-        execve(av[0], av, env);
+        if (gateway) {
+            /* Operator-supplied trusted evaluator, plan and output only.
+             * Fixed gateway script; its evaluator inherits this cgroup. */
+            char *const gv[] = {"/usr/bin/python3", "scripts/client_gateway.py",
+                                argv[3], argv[4], argv[5], NULL};
+            execve(gv[0], gv, env);
+        } else {
+            execve(av[0], av, env);
+        }
         _exit(126);
     }
     close(fd);

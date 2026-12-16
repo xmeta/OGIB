@@ -33,6 +33,11 @@ class Tests(unittest.TestCase):
                 self.assertGreater(record["worker_memory_peak_bytes"],0)
                 self.assertTrue(record["empty_after_cleanup"])
                 self.assertEqual(json.loads((out/"supervision.json").read_text()),record)
+                cleanup=json.loads((out/"cleanup.json").read_text())
+                self.assertEqual(set(cleanup["groups"]),{"worker","gateway"})
+                for g in cleanup["groups"].values():
+                    self.assertTrue(g["empty"] and g["removed"] and g["launcher_reaped"])
+                    self.assertEqual(g["errors"],[])
                 self.assertFalse(list(PARENT.glob("ogib-fixture-*")))
     def test_stalled_worker_rejected(self):
         with tempfile.TemporaryDirectory() as td:
@@ -41,6 +46,8 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"invalid supervised fixture"):
                 run(PARENT,LAUNCHER,EXE,src,out,"stall",Limits(wall_ms=300,cpu_usec=1000000))
             self.assertFalse((out/"supervision.json").exists())
+            cleanup=json.loads((out/"cleanup.json").read_text())
+            self.assertTrue(all(g["removed"] for g in cleanup["groups"].values()))
             self.assertFalse(list(PARENT.glob("ogib-fixture-*")))
     def test_no_arbitrary_policy(self):
         with tempfile.TemporaryDirectory() as td:
