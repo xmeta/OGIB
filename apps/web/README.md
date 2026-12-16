@@ -13,7 +13,13 @@ From the repository root, with Rust >=1.85, the wasm32-unknown-unknown standard 
 
 Open http://127.0.0.1:8000/ in a modern browser. If using Windows PowerShell, use Copy-Item instead of cp and python instead of python3 as appropriate. Stop the local server with Ctrl+C. Do not expose this development server publicly. If CARGO_TARGET_DIR is customized, copy from that directory instead. Install the Rust target separately if missing (rustup target add wasm32-unknown-unknown, requires access to the Rust distribution). No npm, third-party Rust crates, hosted inference or external runtime resources.
 
-The page has four missions, selectable public u64 seeds, action budgets 0–256, observation/action history and explicit terminal states. Starting a new public practice session discards previous state. This would be an impermissible reset loophole in formal evaluation; do not use this client for that purpose.
+The page has four missions, selectable public u64 seeds, action budgets up to 256 with domain-specific practice minima, observation/action history and explicit terminal states. Starting a new public practice session discards previous state. This would be an impermissible reset loophole in formal evaluation; do not use this client for that purpose.
+
+## Practice solvability (#37)
+
+Admission minima: D1 = 1 (submit), D2 = 2 (probe the target, submit), D3 = 5 (advance four times, submit), D5 = 1 (submit demand + 1). These are constructive upper bounds on the actions required by a guaranteed solution strategy; no claims about empirical human difficulty. The D1 affine rule family is explained in this assisted mode. The core generates a in 1..8, b in 0..19, target in 3..10; the affine output fits u32 and the two given points determine a,b uniquely within the stated family. D2 accepts any input 0..16 including target. D3 has exactly four transitions to the end; D5 demand + 1 is at most 11, below capacity 16. Thus each admitted initial practice configuration has an observable solution strategy for every u64 seed. Players can still exhaust budget or submit wrong answers. No guarantee applies after arbitrary actions. Budget rejection preserves the active session; D3 controls prevent premature submission and extra advances. Research core/ABI retain low-budget and invalid-action behavior unchanged.
+
+The UI regression test executes the actual page script against a minimal DOM substitute with real built WASM, including 258 seeds × 4 domains at their minimum budgets. It is not a real browser E2E or human calibration. The reported player's specific seed and trace are not yet known.
 
 ## GitHub Pages
 
