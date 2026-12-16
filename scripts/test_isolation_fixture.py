@@ -13,12 +13,24 @@ import sys
 import tempfile
 import unittest
 import uuid
+import time
+
+import cgroup_fixture as cg
+import born_client_run as born
+import isolation_evidence as evidence
 
 import client_gateway as gateway
 
 STAGE=pathlib.Path(sys.argv.pop(1)).resolve(strict=True)
 EXE=pathlib.Path(sys.argv.pop(1)).resolve(strict=True)
 SCRIPTS=pathlib.Path(__file__).resolve().parent
+MEASURED="--measured" in sys.argv
+LAUNCHER=PARENT=None
+if MEASURED:
+    sys.argv.remove("--measured")
+    LAUNCHER=pathlib.Path(sys.argv.pop(1)).resolve(strict=True)
+    from test_cgroup_fixture import delegated_parent
+    PARENT=delegated_parent()
 
 CHECKS={
     "distinct_nonroot_uid","no_new_privileges","no_capabilities","private_network_namespace",
@@ -45,7 +57,7 @@ def setup_stage():
     (STAGE/"hidden"/"public-mode").chmod(0o644)
 
 def service(mode):
-    if mode not in ("probe","reference","zero"):raise ValueError("fixed fixture only")
+    if mode not in ("probe","reference","zero","measured-reference","measured-zero"):raise ValueError("fixed fixture only")
     unit="ogib-iso-"+uuid.uuid4().hex[:16]
     props={
         "DynamicUser":"yes","NoNewPrivileges":"yes","CapabilityBoundingSet":"",
@@ -61,7 +73,8 @@ def service(mode):
         "RuntimeDirectory":unit,"RuntimeDirectoryMode":"0700","UMask":"0077",
         "WorkingDirectory":str(STAGE),"RuntimeMaxSec":"5s","TimeoutStopSec":"2s",
         "KillMode":"control-group","MemoryMax":"64M","MemorySwapMax":"0",
-        "TasksMax":"4","CPUQuota":"100%",
+        "TasksMax":"4","CPUQuota":"100%","CPUAccounting":"yes","MemoryAccounting":"yes",
+        "TasksAccounting":"yes",
     }
     args=["sudo","-n","systemd-run","--quiet","--wait","--pipe","--collect",
           "--service-type=exec","--unit="+unit]
@@ -90,6 +103,115 @@ def plan(domain,budget):
             "budget":budget,"source_revision":"a"*40,"system_id":"fixed-systemd-fixture",
             "wall_ms":10000,"request_cap":10,"request_bytes_cap":1280,"response_bytes_cap":16384}
 
+def worker_group(unit):
+    if not evidence.valid_unit(unit):
+        raise ValueError("unexpected unit identity")
+    result=subprocess.run(["sudo","-n","systemctl","show",unit,
+        "--property=ControlGroup","--property=MainPID","--property=ActiveState"],
+        capture_output=True,timeout=3,check=True)
+    props=dict(row.split("=",1) for row in result.stdout.decode("ascii").splitlines())
+    expected="/system.slice/"+unit
+    if props["ControlGroup"]!=expected or props["ActiveState"]!="active":
+        raise RuntimeError("worker service not in expected active cgroup")
+    group=cg.ROOT/expected.lstrip("/")
+    pid=int(props["MainPID"])
+    if pid<=0 or (group/"cgroup.procs").read_text().split()!=[str(pid)] or not cg.populated(group):
+        raise RuntimeError("unexpected worker membership")
+    return group,pid
+
+def snapshot(unit,log,deadline):
+    # Self-reported fixed-client checks, not independent attestation.
+    while True:
+        raw=gateway.read_limited(log,16384)
+        markers=[x.removeprefix(b"OGIB_TERMINAL ") for x in raw.split(b"\n")[:-1]
+                 if x.startswith(b"OGIB_TERMINAL ")]
+        if markers:break
+        if time.monotonic()>=deadline:raise TimeoutError("terminal marker missing")
+        time.sleep(.01)
+    if len(markers)!=1:raise RuntimeError("duplicate terminal marker")
+    checks=gateway.contract.strict_json(markers[0])
+    group,pid=worker_group(unit)
+    cpu_quota,cpu_period=map(int,(group/"cpu.max").read_text().split())
+    sample={"unit":unit,"main_pid":pid,"checks":checks,"scope":"worker-through-terminal-sample",
+        "cpu_quota_usec":cpu_quota,"cpu_period_usec":cpu_period,
+        "memory_max_bytes":cg.integer(group,"memory.max"),
+        "swap_max_bytes":cg.integer(group,"memory.swap.max"),"pids_max":cg.integer(group,"pids.max"),
+        "cpu_usec":cg.counters(group,"cpu.stat")["usage_usec"],
+        "memory_peak_bytes":cg.integer(group,"memory.peak"),
+        "oom_kills":cg.counters(group,"memory.events")["oom_kill"],
+        "pids_max_events":cg.counters(group,"pids.events")["max"]}
+    evidence.validate_sample(sample)
+    return sample
+
+def measured_run(src,out,mode):
+    # Separate dedicated gateway cgroup from #30; restricted worker runs
+    # as a distinct transient service. Never launch arbitrary agent code.
+    out.mkdir(mode=0o700)
+    original=gateway.read_limited(src,gateway.MAX_PLAN)
+    hashes=evidence.components(LAUNCHER)
+    for name in evidence.STAGED:
+        if evidence.sha(STAGE/name)!=hashes[name]:raise RuntimeError("staged code mismatch")
+    unit,args=service("measured-"+mode)
+    worker=judge=group=sample=None
+    failure=None
+    cleanup={"service_inactive":False,"worker_group_empty_or_absent":False,
+             "worker_reaped":False,"judge":None,"errors":[]}
+    worker_log=out/"worker.stderr";judge_log=out/"judge.stderr"
+    try:
+        group=cg.prepare(PARENT,evidence.JUDGE_LIMITS)
+        with worker_log.open("wb") as we,judge_log.open("wb") as je:
+            worker=subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
+                                    stderr=we,bufsize=0)
+            judge=subprocess.Popen([str(LAUNCHER),str(group),"gateway",str(EXE),str(src),
+                str(out/"gateway")],cwd=SCRIPTS.parent,stdin=worker.stdout,stdout=worker.stdin,
+                stderr=je,close_fds=True)
+        worker.stdout.close()
+        if judge.wait(timeout=12)!=0:raise RuntimeError("gateway failed")
+        sample=snapshot(unit,worker_log,time.monotonic()+2)
+        worker.stdin.close()
+        if worker.wait(timeout=6)!=0:raise RuntimeError("worker failed")
+    except BaseException as exc:
+        failure=exc
+    finally:
+        def attempt(name,fn):
+            try:return fn()
+            except Exception as exc:
+                cleanup["errors"].append(name+": "+type(exc).__name__+": "+str(exc))
+                return None
+        if worker is not None:
+            attempt("close worker stdin",worker.stdin.close)
+            attempt("close worker stdout",worker.stdout.close)
+        attempt("stop worker service",lambda:stop(unit))
+        cleanup["service_inactive"]=attempt("confirm inactive",lambda:inactive(unit)) is True
+        def reap():
+            if worker is None:return True
+            if worker.poll() is None:worker.kill()
+            worker.wait(timeout=3)
+            return True
+        cleanup["worker_reaped"]=attempt("reap worker launcher",reap) is True
+        def empty():
+            path=cg.ROOT/"system.slice"/unit
+            try:return not cg.populated(path)
+            except FileNotFoundError:return not path.exists()
+        cleanup["worker_group_empty_or_absent"]=attempt("worker group check",empty) is True
+        if group is not None:
+            cleanup["judge"]=attempt("judge group cleanup",lambda:born.cleanup_group(group,judge))
+        cleanup["sentinels_unchanged"]=attempt("sentinel check",lambda:all(
+            (STAGE/name).read_bytes()==b"public fixture"
+            for name in ("synthetic-seed","synthetic-receipt","readonly-sentinel","hidden/public-mode"))) is True
+        born.atomic_json(out/"cleanup.json",cleanup)
+    if failure is not None:raise RuntimeError("invalid measured fixture") from failure
+    evidence.validate_cleanup(cleanup)
+    if worker.returncode!=0 or judge.returncode!=0:raise RuntimeError("nonzero process exit")
+    if original!=gateway.read_limited(src,gateway.MAX_PLAN) or hashes!=evidence.components(LAUNCHER):
+        raise RuntimeError("trusted input changed")
+    for name in evidence.STAGED:
+        if evidence.sha(STAGE/name)!=hashes[name]:raise RuntimeError("staged code changed")
+    born.atomic_json(out/"isolation.json",sample)
+    record=evidence.expected_record(out,src,EXE,LAUNCHER,mode)
+    born.atomic_json(out/"combined.json",record)
+    return record
+
 class Tests(unittest.TestCase):
     def assert_unchanged(self):
         for path in ("synthetic-seed","synthetic-receipt","readonly-sentinel","hidden/public-mode"):
@@ -117,6 +239,35 @@ class Tests(unittest.TestCase):
             print(result.stderr.decode(errors="replace")[:4096],flush=True)
         finally:
             stop(unit)
+    @unittest.skipUnless(MEASURED,"explicit delegated measured fixture required")
+    def test_measured_gateway(self):
+        for domain,budget,mode,want in [
+            ("abstract",1,"reference","passed"),("causal",3,"reference","passed"),
+            ("memory",5,"reference","passed"),("engineering",1,"reference","passed"),
+            ("abstract",1,"zero","failed"),("causal",2,"reference","exhausted")]:
+            with self.subTest(domain=domain,mode=mode),tempfile.TemporaryDirectory() as td:
+                root=pathlib.Path(td);src=root/"plan.json";out=root/"result"
+                src.write_text(json.dumps(plan(domain,budget)))
+                result=measured_run(src,out,mode)
+                self.assertEqual(result["status"],want)
+                self.assertEqual(evidence.verify(out,src,EXE,LAUNCHER,mode),result)
+                self.assertFalse(list(PARENT.glob("ogib-fixture-*")))
+                print("combined fixture:",json.dumps(result,sort_keys=True),flush=True)
+                for file,key,value in [
+                    ("isolation.json","memory_max_bytes",1),
+                    ("isolation.json","cpu_usec",True),
+                    ("isolation.json","checks",{}),
+                    ("cleanup.json","worker_group_empty_or_absent",False)]:
+                    path=out/file;raw=path.read_bytes();bad=json.loads(raw);bad[key]=value
+                    born.atomic_json(path,bad)
+                    forged=dict(result)
+                    forged["isolation_sha256" if file=="isolation.json" else "cleanup_sha256"]=evidence.sha(path)
+                    born.atomic_json(out/"combined.json",forged)
+                    with self.assertRaises(ValueError):evidence.verify(out,src,EXE,LAUNCHER,mode)
+                    path.write_bytes(raw);born.atomic_json(out/"combined.json",result)
+                bad=dict(result);bad["policy"]="zero" if mode=="reference" else "reference"
+                born.atomic_json(out/"combined.json",bad)
+                with self.assertRaises(ValueError):evidence.verify(out,src,EXE,LAUNCHER,mode)
     def test_actual_gateway(self):
         for domain,budget,mode,want in [
             ("abstract",1,"reference","passed"),("causal",3,"reference","passed"),

@@ -29,10 +29,11 @@ def readonly_sentinel(root):
         os.close(fd)
         result=0
     # Only synthetic metadata, never private data or a write operation.
+    stage_readonly=bool(os.statvfs(root).f_flag & os.ST_RDONLY)
     print("synthetic sentinel: "+json.dumps({"readonly":readonly,"mode":oct(mode),
-          "open_errno":result,"stage_readonly":bool(os.statvfs(root).f_flag & os.ST_RDONLY)},
+          "open_errno":result,"stage_readonly":stage_readonly},
           sort_keys=True),file=sys.stderr,flush=True)
-    return readonly and mode==0o666 and result==errno.EROFS
+    return readonly and stage_readonly and mode==0o666 and result==errno.EROFS
 
 def socket_denied(family):
     try:
@@ -75,7 +76,7 @@ def checks(root,operator_uid,operator_pid,operator_net):
     }
 
 def main():
-    if len(sys.argv)!=6 or sys.argv[1] not in ("probe","reference","zero"):
+    if len(sys.argv)!=6 or sys.argv[1] not in ("probe","reference","zero","measured-reference","measured-zero"):
         return 2
     mode=sys.argv[1]
     root=pathlib.Path(sys.argv[2])
@@ -91,8 +92,14 @@ def main():
     # Its stdout remains exclusively the existing request protocol.
     sys.path.insert(0,str(root))
     from born_client_policy import main as client
-    sys.argv=[str(root/"born_client_policy.py"),mode]
-    return client()
+    measured=mode.startswith("measured-")
+    sys.argv=[str(root/"born_client_policy.py"),mode.removeprefix("measured-")]
+    rc=client()
+    if measured and rc==0:
+        # Trusted fixture only: hold the terminal boundary for kernel sampling.
+        print("OGIB_TERMINAL "+json.dumps(results,sort_keys=True),file=sys.stderr,flush=True)
+        if sys.stdin.buffer.read(1)!=b"":return 2
+    return rc
 
 if __name__=="__main__":
     sys.exit(main())
