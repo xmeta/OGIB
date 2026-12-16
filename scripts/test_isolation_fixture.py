@@ -57,6 +57,7 @@ def service(mode):
         "ProtectControlGroups":"yes","ProtectKernelTunables":"yes",
         "ProtectKernelModules":"yes","ProtectKernelLogs":"yes","ProtectProc":"invisible",
         "RestrictSUIDSGID":"yes","InaccessiblePaths":str(STAGE/"hidden"),
+        "ReadOnlyPaths":str(STAGE),
         "RuntimeDirectory":unit,"RuntimeDirectoryMode":"0700","UMask":"0077",
         "WorkingDirectory":str(STAGE),"RuntimeMaxSec":"5s","TimeoutStopSec":"2s",
         "KillMode":"control-group","MemoryMax":"64M","MemorySwapMax":"0",
@@ -71,7 +72,14 @@ def service(mode):
 
 def stop(unit):
     # Only the fresh transient unit allocated by this test, never other units.
-    subprocess.run(["sudo","-n","systemctl","stop",unit],capture_output=True,timeout=8,check=False)
+    result=subprocess.run(["sudo","-n","systemctl","stop",unit],capture_output=True,timeout=8,check=False)
+    # A collected unit may already be absent. Require actual inactive state,
+    # not the stop command return code alone.
+    stopped=inactive(unit)
+    print("fixture cleanup:",json.dumps({"unit":unit,"stop_rc":result.returncode,
+          "inactive":stopped}),flush=True)
+    if not stopped:
+        raise RuntimeError("fixture service termination unconfirmed: "+unit)
 
 def inactive(unit):
     r=subprocess.run(["sudo","-n","systemctl","is-active",unit],capture_output=True,timeout=5)
@@ -92,6 +100,8 @@ class Tests(unittest.TestCase):
             with (STAGE/path).open("rb") as f:self.assertEqual(f.read(),b"public fixture")
         for path in ("synthetic-receipt","readonly-sentinel"):
             fd=os.open(STAGE/path,os.O_WRONLY);os.close(fd)
+        self.assertEqual((STAGE/"readonly-sentinel").stat().st_mode & 0o777,0o666)
+        self.assertFalse(os.statvfs(STAGE/"readonly-sentinel").f_flag & os.ST_RDONLY)
         for family in (socket.AF_INET,socket.AF_INET6,socket.AF_UNIX):
             with socket.socket(family,socket.SOCK_STREAM):pass
         unit,args=service("probe")
@@ -104,6 +114,7 @@ class Tests(unittest.TestCase):
             self.assertTrue(inactive(unit))
             self.assert_unchanged()
             print("actual boundary checks:",json.dumps(checks,sort_keys=True),flush=True)
+            print(result.stderr.decode(errors="replace")[:4096],flush=True)
         finally:
             stop(unit)
     def test_actual_gateway(self):

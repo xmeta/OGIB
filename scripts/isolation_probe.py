@@ -15,6 +15,25 @@ def denied(path,flags,missing=False):
     os.close(fd)
     return False
 
+def readonly_sentinel(root):
+    """Require actual read-only filesystem enforcement, not merely DAC."""
+    path=root/"readonly-sentinel"
+    flags=os.statvfs(path).f_flag
+    readonly=bool(flags & os.ST_RDONLY)
+    mode=path.stat().st_mode & 0o777
+    try:
+        fd=os.open(path,os.O_WRONLY|os.O_CLOEXEC)
+    except OSError as exc:
+        result=exc.errno
+    else:
+        os.close(fd)
+        result=0
+    # Only synthetic metadata, never private data or a write operation.
+    print("synthetic sentinel: "+json.dumps({"readonly":readonly,"mode":oct(mode),
+          "open_errno":result,"stage_readonly":bool(os.statvfs(root).f_flag & os.ST_RDONLY)},
+          sort_keys=True),file=sys.stderr,flush=True)
+    return readonly and mode==0o666 and result==errno.EROFS
+
 def socket_denied(family):
     try:
         s=socket.socket(family,socket.SOCK_STREAM)
@@ -38,7 +57,7 @@ def checks(root,operator_uid,operator_pid,operator_net):
     return {
         "distinct_nonroot_uid":own_uid!=0 and own_uid!=operator_uid and os.getuid()==own_uid,
         "no_new_privileges":status["NoNewPrivs"].strip()=="1",
-        "no_capabilities":all(int(status[k].strip(),16)==0 for k in ("CapEff","CapPrm","CapBnd","CapAmb")),
+        "no_capabilities":all(int(status[k].strip(),16)==0 for k in ("CapEff","CapPrm","CapBnd","CapAmb","CapInh")),
         "private_network_namespace":os.readlink("/proc/self/ns/net")!=operator_net,
         "ipv4_socket_denied":socket_denied(socket.AF_INET),
         "ipv6_socket_denied":socket_denied(socket.AF_INET6),
@@ -49,7 +68,7 @@ def checks(root,operator_uid,operator_pid,operator_net):
         "private_write_denied":denied(root/"synthetic-receipt",os.O_WRONLY),
         "symlink_read_denied":denied(root/"seed-link",os.O_RDONLY),
         "inaccessible_read_denied":denied(root/"hidden"/"public-mode",os.O_RDONLY,True),
-        "world_writable_file_denied":denied(root/"readonly-sentinel",os.O_WRONLY),
+        "world_writable_file_denied":readonly_sentinel(root),
         "cgroup_readonly":bool(os.statvfs("/sys/fs/cgroup").f_flag & os.ST_RDONLY),
         "cgroup_write_denied":denied("/sys/fs/cgroup/cgroup.procs",os.O_WRONLY),
         "other_uid_proc_denied":denied(f"/proc/{operator_pid}/cmdline",os.O_RDONLY,True),
