@@ -97,3 +97,5 @@ jobs:
         run: |
           cargo build --locked --offline --example civilization_session
           python3 scripts/test_civilization_wire.py target/debug/examples/civilization_session
+      - name: Exercise shared public binary pipe gateway
+        run: python3 scripts/test_binary_gateway.py target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session
