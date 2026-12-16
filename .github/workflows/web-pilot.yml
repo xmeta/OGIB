@@ -1,0 +1,40 @@
+name: Public web pilot
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WebAssembly standard library
+        run: rustup target add wasm32-unknown-unknown
+      - name: Native core and adapter tests
+        run: |
+          cargo test --locked --offline
+          cargo test --locked --offline --manifest-path apps/web/wasm/Cargo.toml
+      - name: Build public pilot and native reference transport
+        run: |
+          cargo build --locked --offline --example pilot_session
+          cargo build --locked --offline --manifest-path apps/web/wasm/Cargo.toml --target wasm32-unknown-unknown --release
+      - name: Native and WebAssembly differential tests
+        run: node apps/web/test-parity.mjs apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm target/debug/examples/pilot_session
+      - name: Check browser script syntax
+        run: |
+          python3 -c "from pathlib import Path; p=Path('apps/web/index.html').read_text(); Path('/tmp/ogib-web.mjs').write_text(p.split('<script type=\"module\">',1)[1].split('</script>',1)[0])"
+          node --check /tmp/ogib-web.mjs
+      - name: Prepare local-play bundle
+        run: |
+          mkdir -p web-dist
+          cp apps/web/index.html apps/web/README.md web-dist/
+          cp apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm web-dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogib-world-public-pilot
+          path: web-dist/
+          if-no-files-found: error
