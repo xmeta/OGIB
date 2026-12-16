@@ -408,6 +408,47 @@ class Tests(unittest.TestCase):
                 print("measured binary fixture:",family,"worker CPU/memory",
                       ra["worker_cpu_usec"],ra["worker_memory_peak_bytes"],
                       "judge CPU/memory",ra["judge_cpu_usec"],ra["judge_memory_peak_bytes"],flush=True)
+    @unittest.skipUnless(BINARY_EXES,"explicit delegated binary fixture required")
+    def test_measured_binary_budget_boundaries(self):
+        # All legal budgets, both fixed policies, both law-disclosure
+        # conditions. Expected completion is derived from the known number
+        # of steps in the reference policy, not the terminal helper.
+        cases=(("bilateral",0,5),("civilization",0,6),("civilization",1,5))
+        for family,disclosed,needed in cases:
+            exe=BINARY_EXES[family]
+            for policy in ("reference","zero"):
+                mode="binary-"+family+"-"+policy
+                for budget in range(9):
+                    with self.subTest(family=family,disclosed=disclosed,policy=policy,budget=budget),tempfile.TemporaryDirectory() as td:
+                        root=pathlib.Path(td);src=root/"plan.json";out=root/"result"
+                        task={"schema":1,"run_id":"binary-budget-boundary","source_revision":"a"*40,"budget":budget}
+                        if family=="bilateral":task.update(mapping=7,local=3,remote=2,channel=0)
+                        else:task.update(law=1,port=1,mapping=7,channel=0,disclosed=disclosed)
+                        _,_,initial,reply,a,o=binary_gateway.ADAPTERS[family]
+                        p={"schema":1,"family":family,"task":task,"wall_ms":4000,
+                            "action_bytes_cap":a,"observation_bytes_cap":o}
+                        src.write_text(json.dumps(p))
+                        manifest,result=measured_run(src,out,mode,v2=True,binary_exe=exe)
+                        passed=policy=="reference" and budget>=needed
+                        count=min(budget,needed) if policy=="reference" else budget
+                        self.assertIs(result["passed"],passed)
+                        self.assertEqual(binary_evidence.verify(out,src,exe,LAUNCHER,mode,manifest),result)
+                        effective=out/"attempt-plan.json"
+                        receipt=binary_gateway.verify(out/"gateway",effective,exe)
+                        self.assertEqual(receipt["resources"]["action_count"],count)
+                        status="exhausted" if not passed else ("passed" if family=="bilateral" else "completed")
+                        self.assertEqual(receipt["task_receipt"]["result"]["status"],status)
+                        raw=(out/"gateway/observations.bin").read_bytes()
+                        self.assertEqual(len(raw),initial+reply*count)
+                        # Explicit wire-layout assertions, independent of the
+                        # fixed policy's terminal() implementation.
+                        self.assertEqual(raw[initial-1],int(budget==0))
+                        for i in range(count):
+                            frame=raw[initial+i*reply:initial+(i+1)*reply]
+                            self.assertEqual(frame[-1 if family=="bilateral" else -2],int(i+1==count))
+                        evidence.validate_cleanup(json.loads((out/"cleanup.json").read_bytes()))
+                        self.assertFalse(list(PARENT.glob("ogib-fixture-*")))
+        print("measured binary budget boundaries: 54 cases",flush=True)
     def test_actual_gateway(self):
         for domain,budget,mode,want in [
             ("abstract",1,"reference","passed"),("causal",3,"reference","passed"),

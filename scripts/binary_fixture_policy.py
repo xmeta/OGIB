@@ -10,7 +10,9 @@ def parse_mode(mode):
 
 def terminal(family,obs,actions):
     if family=="opaque-goal":return len(actions)==4
-    return obs[-1 if family=="bilateral" else -2]==1
+    # Initial Civilization frame ends in done, whereas subsequent replies
+    # end in done,reserved. Bilateral always ends in done.
+    return obs[-1 if family=="bilateral" or not actions else -2]==1
 
 def choose(mode,obs,actions):
     family,policy=parse_mode(mode)
