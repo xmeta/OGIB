@@ -129,3 +129,5 @@ jobs:
         run: cargo run --locked --offline --example hybrid_change_summary
       - name: Compare matched four-byte transfer memory controls
         run: cargo run --locked --offline --example transfer_memory_controls
+      - name: Compare pooled long-memory recheck policies
+        run: cargo run --locked --offline --example pooled_change_summary
