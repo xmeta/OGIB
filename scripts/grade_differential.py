@@ -27,9 +27,14 @@ def compare(grader,p,raw):
         if type(actual) is not dict or "outcome" not in actual:raise ValueError("Rust outcome schema")
         outcome=actual["outcome"]
         if outcome is not None:
-            if type(outcome) is not dict:raise ValueError("Rust outcome schema")
+            # Validate raw keys before normalization: no producer-supplied
+            # digest may be silently overwritten, even if it is correct.
+            if type(outcome) is not dict or grade["outcome"] is None:
+                raise ValueError("Rust outcome schema")
+            keys=(set(grade["outcome"])-{"graph_sha256","policy_sha256"})|{"graph_hex","policy_hex"}
+            if outcome.keys()!=keys:raise ValueError("Rust raw outcome fields")
             for name in ("graph","policy"):
-                text=outcome.pop(name+"_hex",None)
+                text=outcome.pop(name+"_hex")
                 if type(text) is not str or len(text)>176:raise ValueError("Rust artifact encoding")
                 artifact=bytes.fromhex(text)
                 if artifact.hex()!=text:raise ValueError("Rust artifact encoding")

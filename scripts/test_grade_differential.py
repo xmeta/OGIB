@@ -135,6 +135,42 @@ class Tests(unittest.TestCase):
                         if proc.poll() is None:proc.kill()
                         proc.wait(timeout=3)
                         proc.stdin.close();proc.stdout.close();proc.stderr.close()
+    def test_raw_outcome_schema(self):
+        p=plan("civilization",law=1,port=1,mapping=7,channel=0,disclosed=0,budget=6)
+        raw=trace(p,"reference")
+        keys=gateway.ADAPTERS["civilization"][1]
+        # Use actual Rust output as the positive fixture, not a constructed
+        # Python summary. Mutations exercise compare's actual parsing path.
+        actual=subprocess.run([str(GRADER),"1","civilization",
+            *(str(p["task"][k]) for k in keys)],input=raw,capture_output=True,timeout=5)
+        self.assertEqual((actual.returncode,actual.stderr),(0,b""))
+        good=json.loads(actual.stdout)
+        expected=direct(p,raw)
+        self.assertTrue(expected["outcome"]["passed"])
+        def check(obj,valid):
+            result=subprocess.CompletedProcess([],0,json.dumps(obj).encode(),b"")
+            with patch.object(diff.subprocess,"run",return_value=result):
+                if valid:self.assertEqual(direct(p,raw),expected)
+                else:
+                    with self.assertRaises(ValueError):direct(p,raw)
+        check(good,True)
+        for name in ("graph","policy"):
+            for value in ("0"*64,None,False,{},expected["outcome"][name+"_sha256"]):
+                with self.subTest(artifact=name,duplicate=value):
+                    bad=json.loads(actual.stdout)
+                    bad["outcome"][name+"_sha256"]=value
+                    check(bad,False)
+            for value in (None,True,{}, "a", "AB", "00 00", "zz", "00"*89):
+                bad=json.loads(actual.stdout);bad["outcome"][name+"_hex"]=value
+                check(bad,False)
+            bad=json.loads(actual.stdout);del bad["outcome"][name+"_hex"]
+            check(bad,False)
+        bad=json.loads(actual.stdout);bad["outcome"]["extra"]=0;check(bad,False)
+        bad=json.loads(actual.stdout);bad["extra"]=0;check(bad,False)
+        bad=json.loads(actual.stdout);bad["outcome"]=None;check(bad,False)
+        bad=json.loads(actual.stdout);bad["outcome"]["graph_cost"]=True;check(bad,False)
+        bad=json.loads(actual.stdout);bad["outcome"]["internal_unmet"][0]+=1;check(bad,False)
+        print("raw Rust outcome schema: 1 positive + 33 negative cases",flush=True)
     def test_reject_nonterminal_and_malformed(self):
         for family,args,raw in (
             ("opaque-goal",[0,0,0,0],b""),
