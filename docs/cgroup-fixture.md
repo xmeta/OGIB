@@ -7,3 +7,6 @@ Kernel controls: cpu.max (quota per 100 ms, not cumulative CPU cap); memory.max 
 Reference: Linux kernel documentation, Control Group v2, https://docs.kernel.org/admin-guide/cgroup-v2.html.
 
 Tests: parser, fail-closed missing/invalid configuration, actual kernel tests for normal exit, CPU threshold, wall threshold, residual child cleanup, pids limit, OOM. Explicit delegation required; missing delegation must not be described as a successful kernel test. Next: bind supervisor to a separately authorized isolated worker, establish no migration/privilege escalation, network and filesystem isolation, supervisor accounting, aggregate budget and evidence contract. #4 remains open.
+
+## Accounting limitation identified in review 6365786553
+Memory charges incurred before migration can remain in the original cgroup; this fixture's bootstrap migration does not establish full worker memory accounting. See Linux cgroup v2 Memory Ownership. The separate [born-client diagnostic](born-client.md) uses clone3 into a prepared group to avoid that particular migration issue. Neither fixture measures total evaluated-system resources.
