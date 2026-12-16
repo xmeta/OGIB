@@ -135,3 +135,9 @@ jobs:
         run: cargo run --locked --offline --example information_change_summary
       - name: Compare repeated changes and noisy observations
         run: cargo run --locked --offline --example noisy_change_summary
+      - name: Verify public calibration inventory
+        run: |
+          python3 scripts/test_public_calibration.py
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          python3 scripts/public_calibration.py tasks/public/calibration-v1.json "$GITHUB_SHA" "$tmp/suite" target/debug/examples/pilot_session target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session target/debug/examples/binary_grade

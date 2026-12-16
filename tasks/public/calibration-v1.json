@@ -1,0 +1,236 @@
+{
+  "schema": 1,
+  "suite": "public-calibration-v1",
+  "public_pilot": true,
+  "official": false,
+  "cases": [
+    {
+      "id": "abstract-1",
+      "family": "abstract",
+      "task": {
+        "seed": "0",
+        "budget": 1
+      }
+    },
+    {
+      "id": "abstract-2",
+      "family": "abstract",
+      "task": {
+        "seed": "42",
+        "budget": 1
+      }
+    },
+    {
+      "id": "abstract-3",
+      "family": "abstract",
+      "task": {
+        "seed": "18446744073709551615",
+        "budget": 1
+      }
+    },
+    {
+      "id": "causal-1",
+      "family": "causal",
+      "task": {
+        "seed": "0",
+        "budget": 3
+      }
+    },
+    {
+      "id": "causal-2",
+      "family": "causal",
+      "task": {
+        "seed": "42",
+        "budget": 3
+      }
+    },
+    {
+      "id": "causal-3",
+      "family": "causal",
+      "task": {
+        "seed": "18446744073709551615",
+        "budget": 3
+      }
+    },
+    {
+      "id": "memory-1",
+      "family": "memory",
+      "task": {
+        "seed": "0",
+        "budget": 5
+      }
+    },
+    {
+      "id": "memory-2",
+      "family": "memory",
+      "task": {
+        "seed": "42",
+        "budget": 5
+      }
+    },
+    {
+      "id": "memory-3",
+      "family": "memory",
+      "task": {
+        "seed": "18446744073709551615",
+        "budget": 5
+      }
+    },
+    {
+      "id": "engineering-1",
+      "family": "engineering",
+      "task": {
+        "seed": "0",
+        "budget": 1
+      }
+    },
+    {
+      "id": "engineering-2",
+      "family": "engineering",
+      "task": {
+        "seed": "42",
+        "budget": 1
+      }
+    },
+    {
+      "id": "engineering-3",
+      "family": "engineering",
+      "task": {
+        "seed": "18446744073709551615",
+        "budget": 1
+      }
+    },
+    {
+      "id": "opaque-goal-1",
+      "family": "opaque-goal",
+      "task": {
+        "permutation": 0,
+        "start": 0,
+        "goal": 3,
+        "condition": 0
+      }
+    },
+    {
+      "id": "opaque-goal-2",
+      "family": "opaque-goal",
+      "task": {
+        "permutation": 1,
+        "start": 1,
+        "goal": 2,
+        "condition": 0
+      }
+    },
+    {
+      "id": "opaque-goal-3",
+      "family": "opaque-goal",
+      "task": {
+        "permutation": 4,
+        "start": 2,
+        "goal": 0,
+        "condition": 0
+      }
+    },
+    {
+      "id": "opaque-goal-4",
+      "family": "opaque-goal",
+      "task": {
+        "permutation": 5,
+        "start": 3,
+        "goal": 1,
+        "condition": 0
+      }
+    },
+    {
+      "id": "bilateral-1",
+      "family": "bilateral",
+      "task": {
+        "mapping": 0,
+        "local": 0,
+        "remote": 3,
+        "channel": 0,
+        "budget": 5
+      }
+    },
+    {
+      "id": "bilateral-2",
+      "family": "bilateral",
+      "task": {
+        "mapping": 3,
+        "local": 1,
+        "remote": 2,
+        "channel": 0,
+        "budget": 5
+      }
+    },
+    {
+      "id": "bilateral-3",
+      "family": "bilateral",
+      "task": {
+        "mapping": 4,
+        "local": 2,
+        "remote": 1,
+        "channel": 0,
+        "budget": 5
+      }
+    },
+    {
+      "id": "bilateral-4",
+      "family": "bilateral",
+      "task": {
+        "mapping": 7,
+        "local": 3,
+        "remote": 0,
+        "channel": 0,
+        "budget": 5
+      }
+    },
+    {
+      "id": "civilization-1",
+      "family": "civilization",
+      "task": {
+        "law": 0,
+        "port": 0,
+        "mapping": 0,
+        "channel": 0,
+        "disclosed": 0,
+        "budget": 6
+      }
+    },
+    {
+      "id": "civilization-2",
+      "family": "civilization",
+      "task": {
+        "law": 0,
+        "port": 1,
+        "mapping": 7,
+        "channel": 0,
+        "disclosed": 0,
+        "budget": 6
+      }
+    },
+    {
+      "id": "civilization-3",
+      "family": "civilization",
+      "task": {
+        "law": 1,
+        "port": 0,
+        "mapping": 4,
+        "channel": 0,
+        "disclosed": 0,
+        "budget": 6
+      }
+    },
+    {
+      "id": "civilization-4",
+      "family": "civilization",
+      "task": {
+        "law": 1,
+        "port": 1,
+        "mapping": 3,
+        "channel": 0,
+        "disclosed": 0,
+        "budget": 6
+      }
+    }
+  ]
+}
