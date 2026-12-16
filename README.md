@@ -28,6 +28,16 @@ Inspired by [FactorioBench](docs/factorio-bench-reference.md), without copying i
 
 The first design passes all scenarios; the second passes nominal but fails fault tests (exit 1). The wrapper checks the complete grader result against a separate unit-by-unit Python reference calculation, including exact JSON types, all three scenarios, every tick, aggregate values, rejection reason and exit code. It rejects duplicate JSON keys, extra fields and non-finite constants. Only then does it atomically publish receipt schema 2 (grader schema remains 1) with a SHA-256 binding to the frozen bytes. A missing receipt denotes an incomplete/invalid invocation, not a failed benchmark score. Schema 1 receipts do not establish this stronger contract. Use a trusted evaluator workspace and binary; this does not provide hostile-process isolation. Python 3 standard library only for the optional wrapper; Rust grader remains dependency-free. Public stress tests are not a hidden holdout or an official AGI score.
 
+## Public session protocol
+
+Connect a trusted client written in any language through standard input/output. See [wire protocol and fixture runner](docs/session-protocol.md).
+
+    cargo build --locked --offline --example pilot_session
+    printf '1 probe 0\n2 probe 1\n3 submit 30\n' | target/debug/examples/pilot_session 1 causal 42 3
+    python3 scripts/test_pilot_session.py target/debug/examples/pilot_session
+
+This transport uses bounded ASCII requests and JSONL responses. A separate Python fixture runner validates complete transcripts and binds trial identity, declared revision, executable and transcript hashes in an atomic receipt. It is not a live adaptive agent runner, authenticated manifest, or isolated execution environment.
+
 ## Development
 
 See [AGENTS.md](AGENTS.md). Development is tracked in [Issue #1](https://github.com/xmeta/OGIB/issues/1).
