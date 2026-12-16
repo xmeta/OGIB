@@ -6,7 +6,7 @@ OGIB evaluates architecture-neutral goal achievement under unknown environments,
 
 ## First-contact evaluation principle
 
-OGIB-FC tests adaptive acquisition of unknown communication rules and world knowledge, grounded bidirectional interaction, collaboration and transfer without target-language dictionaries or shared task semantics in the strict condition. A separate strict nonlinguistic FC pass is mandatory for qualification of each claimed track and budget; interface-assisted evidence cannot substitute, and missing strict evidence blocks qualification. It is a cross-domain component of the proposed qualification, not a claim of real extraterrestrial communication or absence of all inductive biases. See [First Contact specification](docs/first-contact.md) and [Issue #11](https://github.com/xmeta/OGIB/issues/11). FC is not yet implemented, calibrated or independently accepted; existing public demos do not measure it.
+OGIB-FC tests adaptive acquisition of unknown communication rules and world knowledge, grounded bidirectional interaction, collaboration and transfer without target-language dictionaries or shared task semantics in the strict condition. A separate strict nonlinguistic FC pass is mandatory for qualification of each claimed track and budget; interface-assisted evidence cannot substitute, and missing strict evidence blocks qualification. It is a cross-domain component of the proposed qualification, not a claim of real extraterrestrial communication or absence of all inductive biases. See [First Contact specification](docs/first-contact.md) and [Issue #11](https://github.com/xmeta/OGIB/issues/11). Public opaque-goal and interface-assisted bilateral communication pilots exist; neither establishes strict nonlinguistic FC. Strict FC is not yet calibrated or independently accepted.
 
 ## Run the public pilot
 
@@ -20,7 +20,7 @@ The demo runs a trusted reference policy in four small generated environments: a
 
 Public pilot protocol 2: every `act` call returns both its observation/error and post-call status. A final probe or advance can return a useful observation with `Exhausted`; subsequent calls are rejected without changing the trace. The demo fixes the `(domain, seed)` trial plan and common action budget before execution. `pilot_mean` requires exactly one terminal replay-consistent report per planned trial and all four domains; missing, duplicate, unexpected, mixed-budget and tampered reports are rejected. Same-seed repetitions are unsupported. This checks consistency against the supplied plan, not its authenticity or preregistration. CLI exit codes: 0 all passed, 1 valid but not all passed, 2 invalid arguments/results. Protocol 2 changes action/report and aggregation APIs; protocol 1 results must not be treated as protocol 2 evidence.
 
-The current verifier checks a frozen action trace via replay; this is a development consistency check, not an independent security boundary. Arbitrary untrusted agent code, hidden holdouts, metered external inference, persistent learning and human calibration are not yet supported. Do not submit private test material to this repository.
+The basic pilot verifier checks a frozen action trace via replay; this is a development consistency check, not an independent security boundary. Separate Python verifiers, public binary grade comparisons, memory/transfer diagnostics and measured fixed-client fixtures also exist. Arbitrary untrusted agent execution, hidden holdouts, official metering and human calibration remain unaccepted. Do not submit private test material to this repository.
 
 ## Dynamic factory handoff pilot (public D5)
 
@@ -40,8 +40,10 @@ Connect a trusted client written in any language through standard input/output. 
     printf '1 probe 0\n2 probe 1\n3 submit 30\n' | target/debug/examples/pilot_session 1 causal 42 3
     python3 scripts/test_pilot_session.py target/debug/examples/pilot_session
 
-This transport uses bounded ASCII requests and JSONL responses. A separate Python fixture runner validates complete transcripts and binds trial identity, declared revision, executable and transcript hashes in an atomic receipt. It is not a live adaptive agent runner, authenticated manifest, or isolated execution environment.
+This transport uses bounded ASCII requests and JSONL responses. A separate Python fixture runner validates complete transcripts and binds trial identity, declared revision, executable and transcript hashes in an atomic receipt. This basic fixture is not an authenticated or isolated execution environment. Later trusted live policies, [binary gateway](docs/binary-gateway.md), [grade differential](docs/grade-differential.md), and [measured fixed-client fixtures](docs/measured-binary-fixture.md) are separate public diagnostics.
 
-## Development
+## Public calibration and development
 
-See [AGENTS.md](AGENTS.md). Development is tracked in [Issue #1](https://github.com/xmeta/OGIB/issues/1).
+The [24-case public inventory](docs/public-calibration-v1.md) is for reference feasibility and regression, not seven independent semantic families or an official score. The [browser practice game](https://xmeta.github.io/OGIB/) is an assisted interface, not a secure evaluator.
+
+See [current development evidence](docs/development-status.md), [development operations](docs/development-operations.md), and [AGENTS.md](AGENTS.md). Development is tracked in [Issue #1](https://github.com/xmeta/OGIB/issues/1).

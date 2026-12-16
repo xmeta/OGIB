@@ -1,0 +1,39 @@
+# Current development evidence index
+
+Snapshot 2026-12-17 JST; source tree a860ca343b6f6f5a11ee6e545e12909c366acd63. This is a dated navigation aid, not a live status service or an acceptance decision. GitHub PR/CI and Issue #1 history remain the evidence record. Update on meaningful gate changes; preserve historical evidence. See [roadmap](roadmap.md), [operations](development-operations.md), [specification](specification.md) and [threat model](threat-model.md).
+
+## Gate inventory
+
+| Gate / tracker | Public development evidence | Missing acceptance evidence / next action |
+|---|---|---|
+| P0 / #1 | Four native public demos, initial tests and PR #2 integration | Development pilot only; not official qualification |
+| P1 / #3 | Bounded text/binary IPC, #43 gateway, #45 separate Python grade comparison to Rust offline replay | All-domain protocol, independently trusted run identity, live grade evidence, complete adversarial boundary checks |
+| P1 / #4 | #44 fixed client in DynamicUser/cgroup, 17 probes, cleanup and bound receipts | Arbitrary untrusted agents are NOT authorized; full exceptional-path cleanup, isolation audit, end-to-end resource metering and authenticity |
+| P2 / #5/#57 | #55 curated 24 positive cases in seven diagnostic IDs; actual trusted reference/zero sessions | Same cap not same consumption; structural family independence, alternative and stronger controls, shortcut-resistant D2/D5, human/model calibration, raw evidence retention |
+| P3 / #6/#16/#17 | Public science/engineering, memory/transfer and Civilization diagnostics, e.g. #19–27 and #48–54 | D4/D6/D7 coverage and integration into evaluation inventory, independent semantic families, process resets, matched total compute and unknown-domain transfer |
+| P-FC / #11/#58 | #14 finite identifiability checker, #36 opaque goal, #39 assisted bilateral, #46–47 exact known-family baselines | Strict nonlinguistic joint task with distinct semantic structures, goal identifiability, leakage audit, sealed family holdouts, calibration and acceptance per claimed track/budget |
+| Web / #31/#41 | [Public practice](https://xmeta.github.io/OGIB/) via #34/#38/#42; held-out D2 practice UI | Real browser replay and deployment hash evidence, accessible human calibration; UI restrictions are not native evaluator or security boundaries |
+| P4 / #7 | Proposed statistics/qualification plan | Independently held assets, calibrated sample size/thresholds, human baseline, costs and preregistration; no official execution |
+| P5–P6 / #8 | Prospective comparison design | Independent external-task predictive validity, contamination/attack audit and version evolution |
+
+No official qualification, official scores or benchmark superiority has been established. Public reference feasibility, CI, partial deliverable acceptance and formal gate acceptance are distinct.
+
+## Fixed evidence anchors
+
+| PR | Exact head | Merge commit | PR CI runs | Main push CI runs | Independent approval |
+|---|---|---|---|---|---|
+| #55 | 8c4108b6d21a2915b56bf8e3b724eb40ee693897 | 9ca46b6a0b70132dea7b7fbff1f2e73b059ab786 | 49893441114 / 49893441101 success | 49895611726 / 49895611495 / 49895936229 success | metasquare-jp, PRR_kwDOWVNgVM8AAAABfEBzZg |
+| #59 | 2266fcbe23da44b76f02a0579a99af636c03ddff | a860ca343b6f6f5a11ee6e545e12909c366acd63 | 49894142796 / 49894142889 success | 49897065187 / 49897065293 pending at snapshot | metasquare-jp, PRR_kwDOWVNgVM8AAAABfEB4Pw |
+
+For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#issuecomment-7784457261), [#58 residual audit](https://github.com/xmeta/OGIB/issues/58#issuecomment-7784458199) and [#56 baseline](https://github.com/xmeta/OGIB/issues/56#issuecomment-7784459146). Do not substitute a later successful run for an unverified exact revision. CI logs record tests reported by CI, not new local executions by the PM.
+
+## Immediate work packages
+
+- #57: Keep calibration-v1 unchanged. Direct target probing solves native causal v1; constant submit16 solves native engineering v1. Treat them as regression diagnostics, not evidence of causal discovery or design. Prioritize a versioned evaluator-side held-out causal task and a constrained artifact engineering calibration. Retain #55 reviewer follow-ups: freeze manifest version, archive raw traces and receipt/grade bindings, independent suite verification, publication atomicity.
+- #58: Develop a minimal public strict-FC candidate and independently check observability, communication necessity and semantic leakage. Do not label assisted or fixed public-family results strict qualification. Continue runner residuals with safe trusted fixtures.
+- #56: Maintain evidence index and measure PR wait reasons. Baseline #45–54 median lead 19.12 min, first review 5.25 min, 9/10 first approvals; no proof of excessive PR granularity. Next ten merged PRs are a comparison cohort, not a target.
+- #7: Preserve existing proposed caps and sample sizes pending calibration; actual costs are not caps. Use actual cumulative input/cache/output/retries/tools and model-specific versioned tariff. See [cost correction](https://github.com/xmeta/OGIB/issues/7#issuecomment-7784318001). Do not reduce sample size merely because a hypothetical cap total is large.
+
+Snapshot exception: #60 standalone D6 source reconciliation (HEAD 1634b6dc9a95d8f2ce2fa228257a07a1cb5c0d85) has exact-head CI success and independent approval, but was open at observation. Not in the snapshot tree; do not count as integrated. Review notes a fixed field-role layout that needs a template-shortcut control. Keep work on structural diversity distinct from natural-language or official D6 claims.
+
+Human participation, paid external runs and private assets require applicable permission; no secrets or hidden samples in this index.
