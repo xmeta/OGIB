@@ -97,6 +97,41 @@ class Tests(unittest.TestCase):
             self.line(child);child.stdin.close()
             self.assertEqual(child.wait(timeout=15),2)
             self.assertFalse((out/"receipt.json").exists())
+    def test_remaining_domains_and_observe_quota(self):
+        for domain,budget in [("abstract",1),("memory",5),("engineering",1)]:
+            with self.subTest(domain=domain),tempfile.TemporaryDirectory() as temp:
+                child,src,out=self.start(pathlib.Path(temp),plan(domain=domain,budget=budget))
+                first=self.line(child)
+                self.send(child,b"1 observe\n")
+                observed=self.line(child)
+                self.assertEqual(observed["used"],0)
+                self.assertEqual(observed["observation"],first["observation"])
+                index=2
+                obs=observed["observation"]
+                if domain=="abstract":
+                    b=obs["examples"][0][1];a=obs["examples"][1][1]-b
+                    answer=a*obs["target"]+b
+                elif domain=="engineering":answer=obs["demand"]+1
+                else:
+                    values={}
+                    for _ in range(4):
+                        event=obs["event"]
+                        values[event[0]]=event[1]
+                        self.send(child,f"{index} advance\n".encode())
+                        obs=self.line(child)["observation"];index+=1
+                    answer=values[obs["target_key"]]
+                self.send(child,f"{index} submit {answer}\n".encode())
+                self.assertEqual(self.line(child)["status"],"passed")
+                self.assertEqual(child.wait(timeout=15),0)
+                resources=verify(out,src,EXE)["resources"]
+                self.assertEqual(resources["action_count"],budget)
+                self.assertEqual(resources["request_count"],budget+1)
+        with tempfile.TemporaryDirectory() as temp:
+            child,src,out=self.start(pathlib.Path(temp),plan(request_cap=1))
+            self.line(child);self.send(child,b"1 observe\n")
+            self.assertEqual(self.line(child)["used"],0)
+            self.assertEqual(child.wait(timeout=15),2)
+            self.assertFalse((out/"receipt.json").exists())
     def test_plan_validation(self):
         for change in [{"schema":True},{"budget":True},{"request_cap":1025},
                        {"wall_ms":0},{"response_bytes_cap":0},{"request_bytes_cap":-1},
