@@ -8,6 +8,7 @@ pub mod fc_opaque_goal;
 pub mod causal_circuit;
 pub mod production_network;
 pub mod transformation;
+pub mod typed_production;
 
 /// Public pilot action/report/scoring contract version (not the proposed v1 benchmark).
 pub const PILOT_PROTOCOL_VERSION: u32 = 2;
