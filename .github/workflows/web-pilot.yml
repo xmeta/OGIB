@@ -43,7 +43,6 @@ jobs:
           if-no-files-found: error
       - name: Stage only public game assets for Pages
         id: pages_bundle
-        if: github.repository == 'xmeta/OGIB' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           mkdir -p pages-dist
           cp web-dist/index.html web-dist/ogib_web.wasm pages-dist/
