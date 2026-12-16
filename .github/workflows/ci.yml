@@ -38,3 +38,5 @@ jobs:
         run: |
           cargo build --locked --offline --example pilot_session
           python3 scripts/test_pilot_session.py target/debug/examples/pilot_session
+      - name: Exercise live public policy harness
+        run: python3 scripts/test_live_pilot.py target/debug/examples/pilot_session

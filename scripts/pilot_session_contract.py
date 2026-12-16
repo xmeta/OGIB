@@ -46,7 +46,7 @@ def uint(s, maximum):
         raise ValueError("integer out of range")
     return n
 
-def expected_transcript(domain, seed, budget, requests):
+def expected_transcript(domain, seed, budget, requests, *, require_terminal=True):
     if domain not in DOMAINS or type(budget) is not int or not 0 <= budget <= 256:
         raise ValueError("invalid domain or budget")
     seed = uint(seed,MASK)
@@ -102,6 +102,6 @@ def expected_transcript(domain, seed, budget, requests):
         if used == budget and state == "running":
             state = "exhausted"
         result.append(envelope(id,o,err))
-    if state == "running":
+    if require_terminal and state == "running":
         raise ValueError("incomplete planned session")
     return result
