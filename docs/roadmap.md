@@ -10,6 +10,9 @@ Issue #1 is the project umbrella. All stages require exact-head CI, independent 
 | P3 full domains | eight families of capabilities, long memory, transfer, coordination | all domain adapters and independent verifiers, learning controls |
 | P4 official dataset | 112 families, 336 hidden cases, 3 trials each | separately controlled assets, preregistered statistics, human baseline, blind evaluation |
 | P5 validation | external predictive validity, adversarial audit | independent prospective studies, cost and uncertainty reports |
+| P-FC first contact | cross-domain grounded communication, active learning, joint goals and transfer ([#11](https://github.com/xmeta/OGIB/issues/11)) | public FC2–FC4/FC7 prototypes, independent verifier, identifiability and leakage controls, human calibration, sealed generator-family holdouts and preregistered FC gates before official qualification |
 | P6 evolution | versioned new families and frontier challenges | preserve comparability, retire contaminated cases without rewriting historical scores |
+
+P-FC starts with [the evaluation specification](first-contact.md); P1/P2 support the public prototype, P3 expands capabilities, and P4/P5 require independently accepted FC evaluation and validation. Existing 112-family/336-case targets exclude any additional FC allocation until calibration; version the final sampling plan and preserve historical comparability.
 
 Current PR implements only P0 components. All official gates remain unaccepted. No hidden seed generation or costly model runs in public CI. Numeric design targets provisional. License and governance of public distribution require explicit owner decision.
