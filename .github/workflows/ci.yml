@@ -93,3 +93,7 @@ jobs:
         run: |
           cargo build --locked --offline --example fc_exchange_session
           python3 scripts/test_fc_exchange_wire.py target/debug/examples/fc_exchange_session
+      - name: Exercise assisted Civilization artifact wire
+        run: |
+          cargo build --locked --offline --example civilization_session
+          python3 scripts/test_civilization_wire.py target/debug/examples/civilization_session
