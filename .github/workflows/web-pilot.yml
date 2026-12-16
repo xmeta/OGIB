@@ -27,6 +27,8 @@ jobs:
           cargo build --locked --offline --manifest-path apps/web/wasm/Cargo.toml --target wasm32-unknown-unknown --release
       - name: Native and WebAssembly differential tests
         run: node apps/web/test-parity.mjs apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm target/debug/examples/pilot_session
+      - name: Verify solvable public practice and UI guards
+        run: node apps/web/test-practice.mjs apps/web/index.html apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm
       - name: Check browser script syntax
         run: |
           python3 -c "from pathlib import Path; p=Path('apps/web/index.html').read_text(); Path('/tmp/ogib-web.mjs').write_text(p.split('<script type=\"module\">',1)[1].split('</script>',1)[0])"
