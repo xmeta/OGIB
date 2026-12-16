@@ -2,6 +2,8 @@
 //! Only the declared memory record is carried by the trusted reference.
 use super::{Action,Channel,Episode,Event,Instance,Reply,Report as Trial,Status,Signal,design};
 
+pub mod memory_controls;
+
 pub const VERSION:u32=1;
 pub const TARGETS:usize=3;
 pub const MEMORY_BYTES:usize=4;
