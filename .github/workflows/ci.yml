@@ -158,3 +158,15 @@ jobs:
         run: |
           cargo build --locked --offline --example source_reconciliation
           python3 scripts/test_source_reconciliation.py target/debug/examples/source_reconciliation
+      - name: Verify held-out D2 causal prediction and matched controls
+        run: |
+          cargo build --locked --offline --example causal_holdout_session
+          mkdir -m 700 "$RUNNER_TEMP/ogib-d2-evidence"
+          python3 scripts/test_causal_holdout.py target/debug/examples/causal_holdout_session --evidence "$RUNNER_TEMP/ogib-d2-evidence/traces.jsonl"
+      - name: Archive held-out D2 public traces
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-causal-heldout-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-d2-evidence
+          if-no-files-found: error
+          retention-days: 14

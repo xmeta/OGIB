@@ -7,6 +7,7 @@ pub mod fc_identifiability;
 pub mod fc_exchange;
 pub mod fc_opaque_goal;
 pub mod causal_circuit;
+pub mod causal_holdout;
 pub mod production_network;
 pub mod transformation;
 pub mod typed_production;

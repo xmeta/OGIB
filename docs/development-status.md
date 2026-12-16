@@ -27,6 +27,29 @@ No official qualification, official scores or benchmark superiority has been est
 
 For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#issuecomment-7784457261), [#58 residual audit](https://github.com/xmeta/OGIB/issues/58#issuecomment-7784458199) and [#56 baseline](https://github.com/xmeta/OGIB/issues/56#issuecomment-7784459146). Do not substitute a later successful run for an unverified exact revision. CI logs record tests reported by CI, not new local executions by the PM.
 
+## Post-snapshot integration evidence (2026-12-17 JST)
+
+| PR | Exact HEAD | Merge | PR CI (Rust / Web) | Main CI (Rust / Web) | Independent approval |
+|---|---|---|---|---|---|
+| #59 | 2266fcbe23da44b76f02a0579a99af636c03ddff | a860ca343b6f6f5a11ee6e545e12909c366acd63 | 49894142796 / 49894142889 success | 49897065187 / 49897065293 success | 6379567167 |
+| #60 | 1634b6dc9a95d8f2ce2fa228257a07a1cb5c0d85 | 178c573ba0954a5c49fdd7bd44e84a897348702d | 49896019590 / 49896019615 success | 49897730401 / 49897730598 success | 6379735631 |
+| #61 | a18c746d648288a25dc56be86272d3c8b5679e58 | 354f5e58d8754824b04b071ddcf1cfb1bdab4cca | 49897450756 / 49897450773 success | 49928565145 / 49928565112 success | 6380192626 |
+| #62 | 23b51ae1d3aafce9e76e95f34cb4c677a4b497bb | e6951780dd022209e2e02ed27ba3c41bba459996 | 49898166424 / 49898166310 success | 49928588507 / 49928589192 success | 6380193803 |
+
+All listed approvals are by metasquare-jp. #60 adds a standalone public D6
+diagnostic, not full practical work. #62 implements frozen v1 manifest,
+policy/receipt replay and 14-day evidence archives. Its independent review
+recorded the following PR archive API metadata (not independently downloaded
+or re-executed):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17045796916 | d019e7c17def42d7eb44744b852c821766b26eae297854c2c14d6fc414d5a820 |
+| stable | 17045494507 | ade09e4457b509132d54e13e4d5495b60e75552f6bc3a504b20f497ab3eb97f4 |
+
+Archives expire 2026-12-30 UTC. Expired evidence is unavailable, not a pass.
+No official gate has closed. Historical snapshot above and below retained.
+
 ## Immediate work packages
 
 - #57: Keep calibration-v1 unchanged. Direct target probing solves native causal v1; constant submit16 solves native engineering v1. Treat them as regression diagnostics, not evidence of causal discovery or design. Prioritize a versioned evaluator-side held-out causal task and a constrained artifact engineering calibration. Retain #55 reviewer follow-ups: freeze manifest version, archive raw traces and receipt/grade bindings, independent suite verification, publication atomicity.
