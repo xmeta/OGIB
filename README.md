@@ -18,6 +18,16 @@ Public pilot protocol 2: every `act` call returns both its observation/error and
 
 The current verifier checks a frozen action trace via replay; this is a development consistency check, not an independent security boundary. Arbitrary untrusted agent code, hidden holdouts, metered external inference, persistent learning and human calibration are not yet supported. Do not submit private test material to this repository.
 
+## Dynamic factory handoff pilot (public D5)
+
+Inspired by [FactorioBench](docs/factorio-bench-reference.md), without copying its implementation or requiring the game. See the [task](tasks/public/factory-buffer-v1/instruction.md). Build a trusted grader, freeze the submitted 10 bytes and simulate three public scenarios:
+
+    cargo build --locked --offline --example factory_grade
+    python3 scripts/factory_handoff.py target/debug/examples/factory_grade 4f474942463105080909 /tmp/ogib-factory-example
+    cargo run --locked --offline --example factory_grade -- 4f474942463103040303
+
+The first design passes all scenarios; the second passes nominal but fails fault tests (exit 1). The wrapper checks the complete grader result against a separate unit-by-unit Python reference calculation, including exact JSON types, all three scenarios, every tick, aggregate values, rejection reason and exit code. It rejects duplicate JSON keys, extra fields and non-finite constants. Only then does it atomically publish receipt schema 2 (grader schema remains 1) with a SHA-256 binding to the frozen bytes. A missing receipt denotes an incomplete/invalid invocation, not a failed benchmark score. Schema 1 receipts do not establish this stronger contract. Use a trusted evaluator workspace and binary; this does not provide hostile-process isolation. Python 3 standard library only for the optional wrapper; Rust grader remains dependency-free. Public stress tests are not a hidden holdout or an official AGI score.
+
 ## Development
 
 See [AGENTS.md](AGENTS.md). Development is tracked in [Issue #1](https://github.com/xmeta/OGIB/issues/1).
