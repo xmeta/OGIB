@@ -141,3 +141,7 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf -- "$tmp"' EXIT
           python3 scripts/public_calibration.py tasks/public/calibration-v1.json "$GITHUB_SHA" "$tmp/suite" target/debug/examples/pilot_session target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session target/debug/examples/binary_grade
+      - name: Verify public D6 source reconciliation artifacts
+        run: |
+          cargo build --locked --offline --example source_reconciliation
+          python3 scripts/test_source_reconciliation.py target/debug/examples/source_reconciliation
