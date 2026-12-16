@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OGIB World — Public Pilot</title>
+<style>
+:root{color-scheme:dark;--bg:#101821;--panel:#1a2734;--line:#364b60;--ink:#edf3f7;--muted:#afc1cf;--accent:#8cdbb8;--gold:#f2cb80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(1.7rem,4vw,2.5rem)}h2{font-size:1.15rem;margin:0 0 12px}p{margin:8px 0;color:var(--muted)}.eyebrow{font-size:.75rem;letter-spacing:.14em;color:var(--accent)}.notice{border-left:3px solid var(--gold);padding:8px 12px;margin:16px 0;background:#252a31;color:var(--ink)}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.setup{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}.setup label{flex:1;min-width:140px}label{display:block;color:var(--muted);font-size:.85rem}input,select,button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#101b25}input,select{width:100%;margin-top:4px}button{cursor:pointer;font-weight:600}button.primary{background:#28604e;border-color:#589d82}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.stats{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}.stats strong{display:block;font-size:1.35rem}.stats small{color:var(--muted)}progress{width:100%;accent-color:var(--accent);height:12px}.scene{min-height:150px;display:grid;place-items:center;background:#101b25;border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0;text-align:center}.scene strong{font-size:clamp(1.15rem,4vw,1.8rem);white-space:pre-wrap;overflow-wrap:anywhere}.controls{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:end}.controls button{min-height:44px}.history{max-height:430px;overflow:auto;padding-left:25px;margin:0;overflow-wrap:anywhere}.history li{padding:7px 0;border-bottom:1px solid var(--line);font-size:.9rem}.muted{color:var(--muted)}#feedback{min-height:48px;color:var(--gold);white-space:pre-wrap;overflow-wrap:anywhere}.legend{font-size:.85rem}footer{font-size:.85rem;margin-top:18px;color:var(--muted)}@media(max-width:700px){main{padding:14px}.grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.history{max-height:260px}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">OPEN GENERAL INTELLIGENCE BENCHMARK / DEVELOPMENT</div><h1>OGIB World</h1><p>未知の規則を観察・実験し、限られた行動数で課題を解決する。</p></header>
+<div class="notice"><strong>公開・補助あり練習モード</strong> — 公式評価、strict First Contact、人間の知能判定ではありません。シード・答え・履歴は公開開発用です。再試行は自由で、データ送信は行いません。</div>
+<section class="panel setup" aria-label="セッション設定">
+<label>環境<select id="domain"><option value="0">D1 · 記号変換</option><option value="1">D2 · 未知の機械</option><option value="2">D3 · 記憶更新</option><option value="3">D5 · 耐障害設計</option></select></label>
+<label>公開シード (u64)<input id="seed" value="42" inputmode="numeric" maxlength="20" autocomplete="off"></label>
+<label>行動上限 (0–256)<input id="budget" value="8" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+<button id="start" class="primary" disabled>開始 / 新規試行</button>
+</section>
+<div class="grid">
+<section class="panel"><h2 id="mission">ミッション</h2><p id="description">エンジンを読み込み中…</p>
+<div class="stats"><div><small>状態</small><strong id="status">未開始</strong></div><div><small>残り行動</small><strong id="remaining">—</strong></div><div><small>消費行動</small><strong id="used">—</strong></div></div>
+<progress id="meter" value="0" max="1" aria-label="消費行動"></progress>
+<div class="scene"><div><div class="eyebrow">OBSERVATION</div><strong id="observation">—</strong></div></div>
+<div class="controls"><label>操作・提出値 (u32)<input id="value" value="0" inputmode="numeric" maxlength="10" autocomplete="off" disabled></label>
+<button id="probe" disabled>実験</button><button id="advance" disabled>進む</button><button id="submit" class="primary" disabled>提出</button></div>
+<p class="legend">操作は各1行動を消費します。提出は試行を終了します。観測表示は行動を消費しません。</p><div id="feedback" role="status" aria-live="polite"></div></section>
+<section class="panel"><h2>観測・行動ログ</h2><p class="legend">公開練習用の履歴。記憶能力を厳密に測定する条件ではありません。</p><ol id="history" class="history"></ol></section>
+</div><footer>OGIB 公開pilot protocol 2 · Web ABI 1 · Rust/WASM · 公式ランキングなし · <a href="https://github.com/xmeta/OGIB/issues/31" style="color:var(--accent)">開発Issue #31</a></footer></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const missions=[
+ ["D1 · 記号変換","観測した入力と出力から規則を推定し、目標入力の出力を提出してください。"],
+ ["D2 · 未知の機械","0〜16の入力で機械を実験し、目標入力に対応する出力を提出してください。"],
+ ["D3 · 記憶更新","記録を順に読み、全記録を通過してから、指定キーの最新値を提出してください。"],
+ ["D5 · 耐障害設計","需要を満たす容量を0〜16から選択してください。通常時および容量1を失う故障時の双方で需要を満たす必要があります。実験で故障時容量を観測できます。"]
+];
+const statuses=["未開始","進行中","成功","失敗","行動上限到達"];
+const errors=["","無効な行動","終了済み","行動上限到達"];
+let wasm=null,activeDomain=0,activeBudget=0;
+function integer(raw,max){
+ if(!/^(0|[1-9][0-9]*)$/.test(raw))throw new Error("整数を10進数で入力してください。");
+ const n=BigInt(raw);if(n>max)throw new Error("入力が許容範囲を超えています。");return n;
+}
+function read(i){return wasm.ogib_read(i)>>>0}
+function snapshot(){
+ const s=read(1),used=read(2),kind=read(3),err=read(4),p=[5,6,7,8,9].map(read);
+ let obs="—";
+ if(kind===1)obs=p[0]+" → "+p[1]+"　/　"+p[2]+" → "+p[3]+"\n目標入力： "+p[4];
+ if(kind===2)obs="目標入力： "+p[0];
+ if(kind===3)obs="記録 "+p[0]+" ／ 目標キー "+p[1]+"\n"+(p[2]?"キー "+p[3]+" → "+p[4]:"記録終了");
+ if(kind===4)obs="需要 "+p[0]+" ／ 最大容量 "+p[1];
+ if(kind===5)obs="実験結果： "+p[0];
+ if(kind===6)obs="試行終了";
+ if(err)obs=errors[err];
+ return {s,used,obs};
+}
+function render(label){
+ const {s,used,obs}=snapshot();
+ $("status").textContent=statuses[s];$("used").textContent=used;
+ $("remaining").textContent=activeBudget-used;$("meter").max=Math.max(1,activeBudget);$("meter").value=used;
+ $("observation").textContent=obs;
+ const running=s===1;
+ $("value").disabled=!running;$("submit").disabled=!running;
+ $("probe").disabled=!running||![1,3].includes(activeDomain);
+ $("advance").disabled=!running||activeDomain!==2;
+ const li=document.createElement("li");li.textContent=label+" — "+obs.replaceAll("\n"," / ")+" ["+statuses[s]+"]";
+ $("history").append(li);li.scrollIntoView({block:"nearest"});
+ $("feedback").textContent=s===2?"課題達成。新しいシードや別の環境を試せます。":s===3?"提出は不合格です。公開練習なので再試行できます。":s===4?"行動上限に到達しました。":"";
+}
+function fail(e){$("feedback").textContent=String(e.message||e)}
+function start(){
+ try{
+ const domain=Number($("domain").value),seed=integer($("seed").value,18446744073709551615n),budget=Number(integer($("budget").value,256n));
+ if(wasm.ogib_start(domain,Number(seed&0xffffffffn),Number(seed>>32n),budget)!==1)throw new Error("セッション開始拒否");
+ activeDomain=domain;activeBudget=budget;
+ $("mission").textContent=missions[domain][0];$("description").textContent=missions[domain][1];
+ $("history").replaceChildren();render("開始");
+ }catch(e){fail(e)}
+}
+function act(kind,label){
+ try{
+ const value=kind===2?0:Number(integer($("value").value,4294967295n));
+ if(wasm.ogib_act(kind,value)!==1)throw new Error("操作の形式が不正です。");
+ render(label+(kind===2?"":" "+value));
+ }catch(e){fail(e)}
+}
+$("start").addEventListener("click",start);
+$("probe").addEventListener("click",()=>act(1,"実験"));
+$("advance").addEventListener("click",()=>act(2,"進む"));
+$("submit").addEventListener("click",()=>act(3,"提出"));
+try{
+ const response=await fetch("./ogib_web.wasm");
+ if(!response.ok)throw new Error("WASMが見つかりません。READMEのビルド手順を確認してください。");
+ const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{});
+ wasm=instance.exports;if(wasm.ogib_abi()!==1)throw new Error("Web ABIのバージョン不一致");
+ $("start").disabled=false;start();
+}catch(e){$("description").textContent="エンジンを起動できませんでした。";fail(e)}
+</script>
+</body></html>

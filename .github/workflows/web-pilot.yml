@@ -1,0 +1,91 @@
+name: Public web pilot
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    outputs:
+      wasm_sha256: ${{ steps.pages_bundle.outputs.wasm_sha256 }}
+      html_sha256: ${{ steps.pages_bundle.outputs.html_sha256 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install WebAssembly standard library
+        run: rustup target add wasm32-unknown-unknown
+      - name: Native core and adapter tests
+        run: |
+          cargo test --locked --offline
+          cargo test --locked --offline --manifest-path apps/web/wasm/Cargo.toml
+      - name: Build public pilot and native reference transport
+        run: |
+          cargo build --locked --offline --example pilot_session
+          cargo build --locked --offline --manifest-path apps/web/wasm/Cargo.toml --target wasm32-unknown-unknown --release
+      - name: Native and WebAssembly differential tests
+        run: node apps/web/test-parity.mjs apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm target/debug/examples/pilot_session
+      - name: Check browser script syntax
+        run: |
+          python3 -c "from pathlib import Path; p=Path('apps/web/index.html').read_text(); Path('/tmp/ogib-web.mjs').write_text(p.split('<script type=\"module\">',1)[1].split('</script>',1)[0])"
+          node --check /tmp/ogib-web.mjs
+      - name: Prepare local-play bundle
+        run: |
+          mkdir -p web-dist
+          cp apps/web/index.html apps/web/README.md web-dist/
+          cp apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm web-dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogib-world-public-pilot
+          path: web-dist/
+          if-no-files-found: error
+      - name: Stage only public game assets for Pages
+        id: pages_bundle
+        run: |
+          mkdir -p pages-dist
+          cp web-dist/index.html web-dist/ogib_web.wasm pages-dist/
+          echo "html_sha256=$(sha256sum pages-dist/index.html | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "wasm_sha256=$(sha256sum pages-dist/ogib_web.wasm | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.repository == 'xmeta/OGIB' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: pages-dist
+  deploy:
+    if: github.repository == 'xmeta/OGIB' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: ogib-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy tested public assets
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Verify public HTML and WASM bytes
+        env:
+          HTML_SHA: ${{ needs.web.outputs.html_sha256 }}
+          WASM_SHA: ${{ needs.web.outputs.wasm_sha256 }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 20 "https://xmeta.github.io/OGIB/index.html?rev=$GITHUB_SHA" -o page.html &&
+               curl --fail --silent --show-error --location --max-time 20 "https://xmeta.github.io/OGIB/ogib_web.wasm?rev=$GITHUB_SHA" -o page.wasm &&
+               echo "$HTML_SHA  page.html" | sha256sum --check --status &&
+               echo "$WASM_SHA  page.wasm" | sha256sum --check --status; then
+              echo "Published public HTML and WASM match tested build."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Public site did not match the tested build." >&2
+          exit 1

@@ -1,0 +1,41 @@
+# OGIB World — public pilot (W0/W1, partial)
+
+This is the browser frontend for the existing four numeric public environments, not the planned integrated world, an official benchmark, or strict FC. It uses the same Rust Episode transitions and scoring. The page intentionally gives goal/action descriptions and a visible history; D3 is assisted practice, not a controlled memory study. All state is public, editable by the player, and non-authoritative. No telemetry, application server, registration or private data is included. GitHub Pages serves only the public practice HTML and WASM.
+
+## Run locally
+
+From the repository root, with Rust >=1.85, the wasm32-unknown-unknown standard library installed, and Python 3:
+
+    cargo test --locked --offline --manifest-path apps/web/wasm/Cargo.toml
+    cargo build --locked --offline --manifest-path apps/web/wasm/Cargo.toml --target wasm32-unknown-unknown --release
+    cp apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm apps/web/ogib_web.wasm
+    python3 -m http.server 8000 --bind 127.0.0.1 --directory apps/web
+
+Open http://127.0.0.1:8000/ in a modern browser. If using Windows PowerShell, use Copy-Item instead of cp and python instead of python3 as appropriate. Stop the local server with Ctrl+C. Do not expose this development server publicly. If CARGO_TARGET_DIR is customized, copy from that directory instead. Install the Rust target separately if missing (rustup target add wasm32-unknown-unknown, requires access to the Rust distribution). No npm, third-party Rust crates, hosted inference or external runtime resources.
+
+The page has four missions, selectable public u64 seeds, action budgets 0–256, observation/action history and explicit terminal states. Starting a new public practice session discards previous state. This would be an impermissible reset loophole in formal evaluation; do not use this client for that purpose.
+
+## GitHub Pages
+
+Owner authorized public demo hosting on 2026-12-16. The configured site is https://xmeta.github.io/OGIB/ . This URL is not evidence of a successful deployment.
+
+The Public web pilot workflow runs tests and stages only index.html and ogib_web.wasm. The Pages artifact and deploy job are restricted to xmeta/OGIB main (push or manual dispatch); pull requests cannot deploy. The deploy job receives Pages and OIDC permissions only after build/tests pass, then verifies the public HTML/WASM SHA-256 digests against the staged bytes. Do not deploy unreviewed changes or private evaluation material. The first publication requires exact-head CI, genuine independent review, merge, and successful main deployment/verification. No license change is implied.
+
+## Boundary / ABI
+
+The nested, independent Cargo package depends on the existing root package by path. It exports ogib_abi=1, ogib_start(domain, seed_low, seed_high, budget), ogib_act(kind,value), ogib_read(field). All ABI arguments/returns are u32. JS uses BigInt to preserve full u64 seed range and unsigned conversions on reads. The adapter reports the last action response even if the action exhausted the budget; later observe returns terminal. Malformed transport requests return 0 without changing the session. A valid but domain-invalid action is delegated to Episode and consumes budget while running. Terminal calls follow Episode semantics. The adapter has no evaluation authority.
+
+Source of truth: root src/lib.rs. See #31, #3, #4, #11, #16, #17. A future server must enforce budgets, reset restrictions, authentication, and observation projection outside the browser; separate secret assets and independent verification. Native/WASM equality is regression evidence, not independent scoring.
+
+## Verification
+
+    cargo test --locked --offline
+    cargo test --locked --offline --manifest-path apps/web/wasm/Cargo.toml
+    cargo build --locked --offline --example pilot_session
+    node apps/web/test-parity.mjs apps/web/wasm/target/wasm32-unknown-unknown/release/ogib_web.wasm target/debug/examples/pilot_session
+
+On Windows use the .exe native binary. The parity script compares full decoded responses and terminal status with the existing public stdio transport, including edge cases. It is not a browser E2E test or an independent oracle. Browser accessibility, actual browser E2E, security audit and official human calibration remain open. No claim of W0/W1 acceptance; #31 stays open.
+
+## Next
+
+Add browser E2E and build artifacts after review; visual world, FC, integrated domains, research data and official server are separate later work. Keep dependency-minimal design unless measured needs justify additional libraries. Project license remains subject to owner decision. Public demo hosting is authorized; formal evaluation hosting remains separate.
