@@ -115,3 +115,5 @@ jobs:
         run: |
           cargo build --locked --offline --example binary_grade
           python3 scripts/test_grade_differential.py target/debug/examples/binary_grade target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session
+      - name: Calibrate public opaque goal finite baselines
+        run: python3 scripts/test_opaque_baselines.py target/debug/examples/fc_opaque_session target/debug/examples/binary_grade
