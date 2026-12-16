@@ -9,7 +9,7 @@ fn number(s:&str)->Option<u8>{
     let v=s.parse::<u8>().ok()?;
     (v.to_string()==s).then_some(v)
 }
-fn decode(p:&[u8])->Action{
+pub(crate) fn decode(p:&[u8])->Action{
     let invalid=||Action::Calibrate(255);
     match p {
         [1,m,a,b]=>Action::Experiment{mode:*m,a:*a,b:*b},

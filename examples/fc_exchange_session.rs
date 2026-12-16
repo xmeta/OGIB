@@ -7,7 +7,7 @@ fn number(s: &str) -> Option<u8> {
     let n = s.parse::<u8>().ok()?;
     (n.to_string() == s).then_some(n)
 }
-fn decode(a: [u8;4]) -> Action {
+pub(crate) fn decode(a: [u8;4]) -> Action {
     match a {
         [1,n,0,0] => Action::Probe(n),
         [2,0,0,0] => Action::Receive,

@@ -111,3 +111,7 @@ jobs:
             --property="WorkingDirectory=$PWD" \
             --setenv="OGIB_CGROUP_TEST_UNIT=$unit.service" \
             /usr/bin/python3 "$PWD/scripts/test_isolation_fixture.py" "$stage" "$PWD/target/debug/examples/pilot_session" --measured "$PWD/target/born_client" --binary "$PWD/target/debug/examples/fc_opaque_session" "$PWD/target/debug/examples/fc_exchange_session" "$PWD/target/debug/examples/civilization_session" Tests.test_measured_binary_gateway Tests.test_measured_binary_budget_boundaries
+      - name: Compare Rust and Python public grade summaries
+        run: |
+          cargo build --locked --offline --example binary_grade
+          python3 scripts/test_grade_differential.py target/debug/examples/binary_grade target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session
