@@ -4,6 +4,10 @@
 
 OGIB evaluates architecture-neutral goal achievement under unknown environments, limited resources and verifiable constraints. The v1 design covers eight domains, five generalization levels, five tracks and multi-objective evaluation. See [specification](docs/specification.md), [roadmap](docs/roadmap.md) and [threat model](docs/threat-model.md).
 
+## First-contact evaluation principle
+
+OGIB-FC tests adaptive acquisition of unknown communication rules and world knowledge, grounded bidirectional interaction, collaboration and transfer without target-language dictionaries or shared task semantics in the strict condition. It is a mandatory cross-domain component of the proposed qualification, not a claim of real extraterrestrial communication or absence of all inductive biases. See [First Contact specification](docs/first-contact.md) and [Issue #11](https://github.com/xmeta/OGIB/issues/11). FC is not yet implemented, calibrated or independently accepted; existing public demos do not measure it.
+
 ## Run the public pilot
 
 Requires Rust 1.85+ and Cargo; no third-party crates or network access required.
