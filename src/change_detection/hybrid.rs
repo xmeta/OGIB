@@ -2,6 +2,8 @@
 //! Fixed policies, no grade feedback; original change_detection v1 unchanged.
 use super::{mix,View,WORLDS,VISITS,EPISODES,BUDGET,UNKNOWN};
 
+pub mod pooled;
+
 pub const VERSION:u8=1;
 pub const MEMORY_BYTES:u8=7;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
