@@ -2,6 +2,7 @@
 import hashlib
 import json
 import pathlib
+import time
 import sys
 import tempfile
 import unittest
@@ -92,6 +93,58 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     run(EXE,src,root/"publish-fail")
             self.assertFalse((root/"publish-fail"/"receipt.json").exists())
+
+    def test_pre_request_output_separate_chunk_rejected(self):
+        # The child cannot emit its second chunk until the policy has received
+        # and validated the initial frame. The policy cannot return a command
+        # until the child has completed the premature write/close.
+        initial,terminal=expected_transcript("abstract","0",1,["submit 77"])
+        first=(json.dumps(initial)+"\n").encode()
+        second=(json.dumps(terminal)+"\n").encode()
+        for name,premature in [("valid-early-response",second),
+                               ("partial-early-response",second[:1]),
+                               ("early-eof",None)]:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:
+                root=pathlib.Path(temp); src=root/"plan.json"; dest=root/"run"
+                go=root/"go"; done=root/"done"; received=root/"received"
+                src.write_text(json.dumps(plan("abstract","0",1)),encoding="utf-8")
+                fixture=root/"fixture.py"
+                body=(
+                    "import os,pathlib,sys,time\n"
+                    "os.write(1,"+repr(first)+")\n"
+                    "go=pathlib.Path("+repr(str(go))+")\n"
+                    "deadline=time.monotonic()+5\n"
+                    "while not go.exists():\n"
+                    "    if time.monotonic()>=deadline: raise SystemExit(9)\n"
+                    "    time.sleep(0.001)\n"
+                    +("os.close(1)\n" if premature is None else
+                      "os.write(1,"+repr(premature)+")\n")
+                    +"pathlib.Path("+repr(str(done))+").touch()\n"
+                    "wire=sys.stdin.buffer.read()\n"
+                    "pathlib.Path("+repr(str(received))+").write_bytes(wire)\n"
+                )
+                fixture.write_text("#!"+sys.executable+"\n"+body,encoding="utf-8")
+                fixture.chmod(0o700)
+                def synchronized_policy(history):
+                    self.assertEqual(history,[initial])
+                    go.touch()
+                    deadline=time.monotonic()+5
+                    while not done.exists():
+                        if time.monotonic()>=deadline:
+                            self.fail("child did not complete premature output")
+                        time.sleep(0.001)
+                    return reference(history)
+                with patch.dict("live_pilot.live_policies.POLICIES",
+                                {"reference-v1":synchronized_policy}):
+                    with self.assertRaisesRegex(RuntimeError,"unsolicited response bytes or EOF before request"):
+                        run(fixture,src,dest,timeout=10)
+                self.assertTrue(done.exists())
+                self.assertFalse((dest/"receipt.json").exists())
+                self.assertFalse((dest/"receipt.json.tmp").exists())
+                self.assertFalse((dest/"requests.txt").exists())
+                # If the direct child reached EOF normally, no request was sent.
+                if received.exists():
+                    self.assertEqual(received.read_bytes(),b"")
 
 if __name__=="__main__":
     unittest.main()

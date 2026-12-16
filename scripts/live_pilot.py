@@ -103,10 +103,41 @@ class Transport:
                 raise RuntimeError("oversized or incomplete response frame")
             self.read_chunk()
 
+    def reject_waiting_output(self):
+        # Reader is nonblocking. Detect already-queued bytes or EOF even
+        # when the preceding frame was read in a separate chunk.
+        if self.pending or self.eof:
+            raise RuntimeError("unsolicited response bytes or EOF before request")
+        self.remaining()
+        try:
+            chunk = os.read(self.reader,1)
+        except BlockingIOError:
+            return
+        if not chunk:
+            self.eof = True
+        raise RuntimeError("unsolicited response bytes or EOF before request")
+
     def send(self, wire):
         offset=0
         while offset<len(wire):
-            self.ready(self.writer,selectors.EVENT_WRITE)
+            self.reject_waiting_output()
+            # Watch both ends while waiting; stdout readiness is invalid
+            # until the complete request has been written.
+            self.selector.register(self.reader,selectors.EVENT_READ)
+            try:
+                self.selector.register(self.writer,selectors.EVENT_WRITE)
+                try:
+                    events=self.selector.select(self.remaining())
+                    if not events:
+                        raise TimeoutError("session deadline exceeded")
+                    if any(key.fd==self.reader for key,mask in events):
+                        raise RuntimeError("unsolicited response bytes or EOF before request")
+                finally:
+                    self.selector.unregister(self.writer)
+            finally:
+                self.selector.unregister(self.reader)
+            self.reject_waiting_output()
+            # Best-effort regression detection, not an atomic causal check.
             try:
                 written=os.write(self.writer,wire[offset:])
             except BlockingIOError:
