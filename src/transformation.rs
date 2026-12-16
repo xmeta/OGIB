@@ -253,7 +253,7 @@ mod tests{
     #[test]
     fn alternative_plants_and_science_separate_from_production(){
         for (law,id) in [(Law::First,0),(Law::Second,1)]{
-            for (caps,modes,cost,cases) in [([12,8,8],vec![id;3],37,8),([10,6,7],vec![id;4],35,10)]{
+            for (caps,modes,cost,cases) in [([6,3,4],vec![id;2],19,6),([12,8,8],vec![id;3],37,8),([10,6,7],vec![id;4],35,10)]{
                 let p=FrozenPlant::capture(&design(id,caps,&modes)).unwrap();
                 let g=grade(law,&p);assert!(g.passed());assert_eq!(g.cost,cost);
                 assert_eq!(g.scenarios.len(),cases);assert_eq!(g,reference_grade(law,&p));conservation(&p,&g);
