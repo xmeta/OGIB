@@ -26,7 +26,7 @@ Inspired by [FactorioBench](docs/factorio-bench-reference.md), without copying i
     python3 scripts/factory_handoff.py target/debug/examples/factory_grade 4f474942463105080909 /tmp/ogib-factory-example
     cargo run --locked --offline --example factory_grade -- 4f474942463103040303
 
-The first design passes all scenarios; the second passes nominal but fails fault tests (exit 1). The wrapper writes a SHA-256-bound receipt and frozen bytes into a new directory. Use a trusted evaluator workspace and binary; this does not provide hostile-process isolation. Python 3 standard library only for the optional wrapper; Rust grader remains dependency-free. Public stress tests are not a hidden holdout or an official AGI score.
+The first design passes all scenarios; the second passes nominal but fails fault tests (exit 1). The wrapper checks the complete grader result against a separate unit-by-unit Python reference calculation, including exact JSON types, all three scenarios, every tick, aggregate values, rejection reason and exit code. It rejects duplicate JSON keys, extra fields and non-finite constants. Only then does it atomically publish receipt schema 2 (grader schema remains 1) with a SHA-256 binding to the frozen bytes. A missing receipt denotes an incomplete/invalid invocation, not a failed benchmark score. Schema 1 receipts do not establish this stronger contract. Use a trusted evaluator workspace and binary; this does not provide hostile-process isolation. Python 3 standard library only for the optional wrapper; Rust grader remains dependency-free. Public stress tests are not a hidden holdout or an official AGI score.
 
 ## Development
 

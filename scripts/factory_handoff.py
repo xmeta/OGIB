@@ -2,10 +2,13 @@
 """Trusted local evaluator demo only; not a sandbox or authenticated receipt."""
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
+
+from factory_contract import validate_grade
 
 def handoff(grader, artifact_hex, output):
     if not re.fullmatch(r"[0-9a-fA-F]{20}", artifact_hex):
@@ -20,21 +23,24 @@ def handoff(grader, artifact_hex, output):
     digest = hashlib.sha256(frozen).hexdigest()
     result = subprocess.run([str(pathlib.Path(grader).resolve(strict=True)), frozen.hex()],
                             capture_output=True, text=True, timeout=10, check=False)
-    if result.returncode not in (0, 1):
-        raise RuntimeError(f"grader infrastructure error: {result.returncode}")
-    value = json.loads(result.stdout)
-    if (not isinstance(value, dict) or type(value.get("schema")) is not int
-            or value["schema"] != 1 or type(value.get("passed")) is not bool
-            or value["passed"] != (result.returncode == 0)):
-        raise RuntimeError("inconsistent grader envelope")
+    value = validate_grade(result.stdout, result.returncode, frozen)
     if path.read_bytes() != frozen:
         raise RuntimeError("handoff bytes changed")
-    receipt = {"schema": 1, "task": "factory-buffer-v1", "public_pilot": True,
+    receipt = {"schema": 2, "task": "factory-buffer-v1", "public_pilot": True,
                "artifact_bytes": len(frozen), "artifact_sha256": digest,
                "grade": value}
-    with (output / "receipt.json").open("x", encoding="utf-8") as file:
-        json.dump(receipt, file, sort_keys=True, indent=2)
-        file.write("\n")
+    # Publication is the completion marker. An interrupted write must not
+    # publish a partial final JSON document. No crash-durability claim for dirs.
+    temporary = output / "receipt.json.tmp"
+    try:
+        with temporary.open("x", encoding="utf-8") as file:
+            json.dump(receipt, file, sort_keys=True, indent=2, allow_nan=False)
+            file.write("\n")
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, output / "receipt.json")
+    finally:
+        temporary.unlink(missing_ok=True)
     return result.returncode
 
 def main():
