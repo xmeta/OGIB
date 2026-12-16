@@ -1,4 +1,6 @@
 //! Public typed multistage production graph; synthetic integer resources.
+pub mod adaptive;
+
 pub const VERSION:u32=1;
 pub const MAX_NODES:usize=10;
 pub const MAX_OPERATIONS:usize=12;
@@ -328,6 +330,17 @@ mod tests{
                 assert_eq!(result.scenarios[0].ticks[0].executions,vec![1,1,0,0,0,0]);
                 assert_eq!(result.scenarios[0].ticks[1].executions,vec![1,1,1,1,0,0]);
             }
+        }
+    }
+    #[test]
+    fn reviewed_cost_29_graph(){
+        for (law,id) in [(Law::First,0),(Law::Second,1)]{
+            let bytes=encode(id,&[[0,4],[1,3],[2,2],[3,1],[3,1],[3,2]],
+                &[[1,0,1,2,id],[1,0,1,2,id],[2,2,1,3,0],[2,2,1,4,0],[0,3,5,1,0],[0,4,5,1,0]]);
+            let g=FrozenGraph::capture(&bytes).unwrap();let result=grade(law,&g);
+            assert_eq!(result.cost,29);assert!(result.passed());
+            assert_eq!(result.scenarios.len(),14);
+            assert!(verify(law,&g,&result));conservation(law,&g,&result);
         }
     }
     #[test]
