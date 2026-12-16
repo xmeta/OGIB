@@ -138,9 +138,22 @@ jobs:
       - name: Verify public calibration inventory
         run: |
           python3 scripts/test_public_calibration.py
-          tmp="$(mktemp -d)"
-          trap 'rm -rf -- "$tmp"' EXIT
-          python3 scripts/public_calibration.py tasks/public/calibration-v1.json "$GITHUB_SHA" "$tmp/suite" target/debug/examples/pilot_session target/debug/examples/fc_opaque_session target/debug/examples/fc_exchange_session target/debug/examples/civilization_session target/debug/examples/binary_grade
+          evidence="$RUNNER_TEMP/ogib-calibration-evidence"
+          mkdir -m 700 "$evidence" "$evidence/bin"
+          for exe in pilot_session fc_opaque_session fc_exchange_session civilization_session binary_grade; do
+            cp "target/debug/examples/$exe" "$evidence/bin/$exe"
+          done
+          args=("$evidence/bin/pilot_session" "$evidence/bin/fc_opaque_session" "$evidence/bin/fc_exchange_session" "$evidence/bin/civilization_session" "$evidence/bin/binary_grade")
+          python3 scripts/public_calibration.py tasks/public/calibration-v1.json "$GITHUB_SHA" "$evidence/suite" "${args[@]}"
+          python3 scripts/public_calibration.py verify "$GITHUB_SHA" "$evidence/suite" "${args[@]}"
+          python3 scripts/test_calibration_evidence.py "$evidence/suite" "$GITHUB_SHA" "${args[@]}"
+      - name: Archive verified public calibration evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-calibration-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-calibration-evidence
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify public D6 source reconciliation artifacts
         run: |
           cargo build --locked --offline --example source_reconciliation
