@@ -40,3 +40,5 @@ jobs:
           python3 scripts/test_pilot_session.py target/debug/examples/pilot_session
       - name: Exercise live public policy harness
         run: python3 scripts/test_live_pilot.py target/debug/examples/pilot_session
+      - name: Exercise bounded public client gateway
+        run: python3 scripts/test_client_gateway.py target/debug/examples/pilot_session
