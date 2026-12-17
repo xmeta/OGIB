@@ -46,6 +46,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #71 | 3897955ba148365073a1fd85845462b459ac5a44 | 8afdf2e8531400088ff1f4ebd54b1c3d45458cb2 | 50056851142 / 50056851145 success | 50061127661 / 50061127666 success | 6391873595 |
 | #72 | 5fdf26fcd174ea096f605e25d8013feb54ba6b00 | c4ed07ba5ea5d90452cdd3e7006b53e2b895965e | 50064413921 / 50064413851 success | 50069306694 / 50069307098 success | 6392597755 |
 | #73 | c5ce8ae00f82ed49b2c2cf14be902834bb8c0291 | 92246272ed3116cbedea15db9fea20bd0ab17b1b | 50069595567 / 50069595641 success | 50070840261 / 50070840185 success | 6392628412 |
+| #74 | f6a2f0a3bebf394e7772ca15d7e6f542638aa71e | 0787e20cbc4bdc1880eb10e0d059120e453506ec | 50075088227 / 50075088217 success | 50161722026 / 50161722231 success | 6393440838 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
