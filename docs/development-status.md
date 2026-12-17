@@ -38,6 +38,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #63 | cc521e665f85eb9c3306432ccc5483e3f9635df8 | 10e3d445279034d0d8d4ba88f8bde9d087d11c1e | 49929443354 / 49929443331 success | 49993761176 / 49993761227 success | 6386275894 |
 | #64 | f310e7313b89c81b0f63562733e9903721a7c321 | c12e33bc71191502fcf8e4c27c4b52e417d59a29 | 49994708624 / 49994708340 success | 50019724719 / 50019724879 success | 6387557557 |
 | #65 | 50bb1260b5ebdeea6bbd7bdc98720309cba038c9 | f1b767a771bbb11c0a29464a47c56c742c292d73 | 50021192935 / 50021192835 success | 50024586806 / 50024586623 success | 6388759412 |
+| #66 | 4189f1922916e8f65b616ab44c4f179b4c6af5c9 | 40ef11ffe81d7f94a772b749a94a1fbe3e4f3d05 | 50025928654 / 50025928623 success | 50027281284 / 50027281369 success | 6388990338 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -86,7 +87,26 @@ strict qualification. PR archive API metadata (not downloaded):
 | 1.85.0 | 17101090330 | 825705652c42b7d41d90b33e20a4b587f6e118b7cebb4c645239679ca8733303 |
 | stable | 17100990421 | c430d1672dcd98d632eef5064131602bcad7dbc4e8814e747b1a367417b324c1 |
 
-#65 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
+#66 integrated [variable action budgets and optimal baselines](fc-joint-budget-v2.md).
+CI records 13,608 v2 comparison rows, 648 additional v1/v2 parity
+comparisons, unchanged 12,312-row v1 regression. Review independently
+reports a constructive observation-only, condition-unknown policy
+evaluated on 63,504 finite-model sessions, attaining all six
+condition-specific optima simultaneously. Therefore the equality
+with the condition-known average extends to arbitrary mixture weights
+if within-condition priors remain uniform. This is a reported
+independent model result, not independent Rust wire execution or an
+implemented constructive-policy replacement in the repository.
+Avoid further redundant DP variants; prioritize structural grammar,
+repair, uncertainty and runner work. PR archive API metadata (not
+independently downloaded):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17101498482 | 395420046064d58c6ed4a3a98b9591bea6a4bb30647f167c10415634d2298c20 |
+| stable | 17101623357 | 7ccb0a1575d46572eb91718e8fccdba02313b6d0a2756e3b9eb27dafe04be33d |
+
+#65/#66 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.
 
 ## Immediate work packages
