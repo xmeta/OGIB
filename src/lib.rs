@@ -5,6 +5,7 @@ pub mod factory;
 pub mod change_detection;
 pub mod fc_identifiability;
 pub mod fc_exchange;
+pub mod fc_joint;
 pub mod fc_opaque_goal;
 pub mod causal_circuit;
 pub mod causal_holdout;
