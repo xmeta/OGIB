@@ -114,6 +114,45 @@ class Tests(unittest.TestCase):
         second=cd+46+sum(lengths)
         struct.pack_into("<L",raw,second+42,struct.unpack_from("<L",raw,cd+42)[0])
         self.path.write_bytes(raw);self.reject("overlapping")
+    def test_zip64_locator_rejected_before_zipfile(self):
+        # A single ordinary central record contains a comment that looks
+        # like a ZIP64 EOCD + locator. The two directories disagree.
+        central=struct.Struct("<4s6H3L5H2L")
+        def record(comment=0):
+            return central.pack(b"PK\x01\x02",20,20,0,0,0,0,0,0,0,
+                                1,0,comment,0,0,0,0)+b"x"
+        local=a.LOCAL.pack(b"PK\x03\x04",20,0,0,0,0,0,0,0,1,0)+b"x"
+        count=6001
+        big=record()*(count-1)
+        tail=record(76)
+        offset=len(local)
+        large_size=len(big)+len(tail)
+        self.assertGreater(count,a.MAX_MEMBERS)
+        self.assertGreater(large_size,a.MAX_CENTRAL)
+        z64=struct.pack("<4sQ2H2L4Q",b"PK\x06\x06",44,45,45,0,0,
+                        count,count,large_size,offset)
+        locator=struct.pack("<4sLQL",b"PK\x06\x07",0,
+                            offset+large_size,1)
+        ordinary=a.EOCD.pack(b"PK\x05\x06",0,0,1,1,
+                             len(tail)+len(z64)+len(locator),offset+len(big),0)
+        raw=local+big+tail+z64+locator+ordinary
+        self.path.write_bytes(raw)
+        # Prove the real standard-library parser sees the alternative
+        # oversized directory; only synthetic bounded data used here.
+        with zipfile.ZipFile(self.path) as z:
+            self.assertEqual(len(z.infolist()),count)
+            self.assertEqual(z.start_dir,offset)
+        # Both the preflight and the complete verifier fail before ZipFile
+        # is constructed. Do not rely on post-allocation count checks.
+        with patch.object(a.zipfile,"ZipFile",side_effect=AssertionError("parser called")) as parser:
+            self.reject("ZIP64 end records")
+            parser.assert_not_called()
+        # Even a malformed locator with the exact signature is forbidden.
+        broken=bytearray(raw);broken[-a.EOCD.size-16: -a.EOCD.size]=bytes(16)
+        self.path.write_bytes(broken)
+        with patch.object(a.zipfile,"ZipFile",side_effect=AssertionError("parser called")) as parser:
+            self.reject("ZIP64 end records")
+            parser.assert_not_called()
     def test_crc_and_declared_length(self):
         self.pack(method=zipfile.ZIP_STORED)
         raw=bytearray(self.path.read_bytes())

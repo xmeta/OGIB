@@ -16,6 +16,7 @@ MAX_CENTRAL=256*1024
 MAX_MEMBERS=400
 MAX_TOTAL=20*1024*1024
 EOCD=struct.Struct("<4s4H2LH")
+ZIP64_LOCATOR_SIZE=20
 LOCAL=struct.Struct("<4s5H3L2H")
 # Only these surrounding CI files may be present. Their bytes are never
 # decompressed or executed, nor included in the verified suite inventory.
@@ -34,6 +35,15 @@ def preflight(path):
                 or not 1<=n<=MAX_MEMBERS or not 0<cd_size<=MAX_CENTRAL
                 or cd_offset+cd_size!=size-EOCD.size):
             raise ValueError("unsupported or oversized ZIP directory")
+        # Python ZipFile checks the 20 bytes immediately preceding the
+        # ordinary EOCD for a ZIP64 locator and may replace the already
+        # validated central-directory offset/size/count. Reject the
+        # locator *before* handing any bytes to that parser, even if it
+        # appears inside the last central member's comment/extra data.
+        if size>=EOCD.size+ZIP64_LOCATOR_SIZE:
+            f.seek(-EOCD.size-ZIP64_LOCATOR_SIZE,os.SEEK_END)
+            if f.read(4)==b"PK\x06\x07":
+                raise ValueError("ZIP64 end records not supported")
         # Count actual central records, not merely the advertised count.
         f.seek(cd_offset)
         raw=f.read(cd_size)
@@ -128,7 +138,8 @@ def extract_suite(path,private):
     n,cd_offset=preflight(path)
     with zipfile.ZipFile(path) as z:
         infos=z.infolist()
-        if len(infos)!=n:raise ValueError("directory count mismatch")
+        if len(infos)!=n or z.start_dir!=cd_offset:
+            raise ValueError("directory interpretation mismatch")
         names={}
         for i in infos:
             name=i.orig_filename

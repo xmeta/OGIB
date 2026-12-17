@@ -39,7 +39,12 @@ No success report on invalid input.
   directory and 400 members. Before ZipFile parsing, walk and count
   actual central records, bound names/extra fields and reject control
   or non-ASCII names. This deliberately excludes many valid general
-  ZIP archives, including ZIP64 end records.
+  ZIP archives, including ZIP64 end records. Reject the locator
+  signature at exactly 20 bytes before the ordinary EOCD before
+  constructing ZipFile, even inside a central member comment.
+  Otherwise Python can reinterpret the previously checked directory.
+  After parsing also compare its directory start and member count
+  with preflight (defense in depth, not the allocation bound).
 - Unique exact ASCII names, no absolute/traversal/ambiguous paths,
   symlinks, special types or unexpected entries. Fixed layout only.
   Stored and deflated members; limited flags, no encryption.
@@ -88,13 +93,18 @@ Local additional CLI replay used a real locally built ZIP containing
 all five trusted executable files as ignored members: 11,463,041
 bytes compressed, 242 suite files/89,794 bytes and 48 verified
 rows. No archived executable was selected by the verifier. The
-seven test methods passed. After merging #71, repeated the
+seven initial test methods passed. After merging #71, repeated the
 actual registry-run suite and packed all nine surrounding entries,
 including the registry database and both registry reports.
 ZIP 11,507,207 bytes, SHA-256
 `1da089c04df03342304f995e333d9f40a3a30e25f4ec37845088fab2fcc36572`;
 all 242 files/89,794 bytes, 48 rows, and exact equality with the
-direct bounded-ingestion report. All seven methods passed again.
+direct bounded-ingestion report. All seven initial methods passed again. The mandatory independent
+review subsequently identified the alternate ZIP64 directory
+interpretation. A regression fixture with 6,001 entries and a
+central directory larger than 256 KiB hidden behind a one-entry
+ordinary directory confirms rejection before invoking ZipFile;
+a malformed locator with the same signature is also rejected.
 Existing #70 and #71 evidence/registry contracts remain unchanged.
 
 Next: verify an exact downloaded artifact digest and compatible
