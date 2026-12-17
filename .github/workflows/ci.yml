@@ -147,6 +147,8 @@ jobs:
           python3 scripts/public_calibration.py tasks/public/calibration-v1.json "$GITHUB_SHA" "$evidence/suite" "${args[@]}"
           python3 scripts/public_calibration.py verify "$GITHUB_SHA" "$evidence/suite" "${args[@]}"
           python3 scripts/test_calibration_evidence.py "$evidence/suite" "$GITHUB_SHA" "${args[@]}"
+          python3 scripts/test_calibration_ingest.py "$evidence/suite" "$GITHUB_SHA" "${args[@]}"
+          python3 scripts/calibration_ingest.py "$GITHUB_SHA" "$evidence/suite" "${args[@]}" > "$evidence/bounded-ingest.json"
       - name: Archive verified public calibration evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
