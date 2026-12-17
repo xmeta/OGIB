@@ -170,3 +170,15 @@ jobs:
           path: ${{ runner.temp }}/ogib-d2-evidence
           if-no-files-found: error
           retention-days: 14
+      - name: Verify constrained-site D5 designs and matched submissions
+        run: |
+          cargo build --locked --offline --example engineering_sites
+          mkdir -m 700 "$RUNNER_TEMP/ogib-d5-evidence"
+          python3 scripts/test_engineering_sites.py target/debug/examples/engineering_sites --evidence "$RUNNER_TEMP/ogib-d5-evidence/traces.jsonl"
+      - name: Archive constrained-site D5 public traces
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-engineering-sites-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-d5-evidence
+          if-no-files-found: error
+          retention-days: 14

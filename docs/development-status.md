@@ -35,6 +35,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #60 | 1634b6dc9a95d8f2ce2fa228257a07a1cb5c0d85 | 178c573ba0954a5c49fdd7bd44e84a897348702d | 49896019590 / 49896019615 success | 49897730401 / 49897730598 success | 6379735631 |
 | #61 | a18c746d648288a25dc56be86272d3c8b5679e58 | 354f5e58d8754824b04b071ddcf1cfb1bdab4cca | 49897450756 / 49897450773 success | 49928565145 / 49928565112 success | 6380192626 |
 | #62 | 23b51ae1d3aafce9e76e95f34cb4c677a4b497bb | e6951780dd022209e2e02ed27ba3c41bba459996 | 49898166424 / 49898166310 success | 49928588507 / 49928589192 success | 6380193803 |
+| #63 | cc521e665f85eb9c3306432ccc5483e3f9635df8 | 10e3d445279034d0d8d4ba88f8bde9d087d11c1e | 49929443354 / 49929443331 success | 49993761176 / 49993761227 success | 6386275894 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -46,6 +47,18 @@ or re-executed):
 |---|---|---|
 | 1.85.0 | 17045796916 | d019e7c17def42d7eb44744b852c821766b26eae297854c2c14d6fc414d5a820 |
 | stable | 17045494507 | ade09e4457b509132d54e13e4d5495b60e75552f6bc3a504b20f497ab3eb97f4 |
+
+#63 integrated the separate evaluator-side [D2 held-out diagnostic](causal-heldout-v1.md).
+Its review records 455 matching trace rows per toolchain, public reference
+and alternate 65/65, direct-target and constant 1/65, random 0/65,
+two-probe 6/65. The same review reports 1,031,730 independent mathematical
+prediction recoveries with no discrepancy; this is not a separate Rust
+execution. Its PR archive API metadata (not independently downloaded):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17059469767 | 377462bdba3d69c1723f4445dead9f66f619c0c7107a5646df5a352d96c7fa9f |
+| stable | 17059457529 | fdd3abb16f3a9311d22c1aa61b081633c59ec5860af94b13f7e02f422290b3a2 |
 
 Archives expire 2026-12-30 UTC. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.
