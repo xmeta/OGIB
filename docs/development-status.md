@@ -39,6 +39,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #64 | f310e7313b89c81b0f63562733e9903721a7c321 | c12e33bc71191502fcf8e4c27c4b52e417d59a29 | 49994708624 / 49994708340 success | 50019724719 / 50019724879 success | 6387557557 |
 | #65 | 50bb1260b5ebdeea6bbd7bdc98720309cba038c9 | f1b767a771bbb11c0a29464a47c56c742c292d73 | 50021192935 / 50021192835 success | 50024586806 / 50024586623 success | 6388759412 |
 | #66 | 4189f1922916e8f65b616ab44c4f179b4c6af5c9 | 40ef11ffe81d7f94a772b749a94a1fbe3e4f3d05 | 50025928654 / 50025928623 success | 50027281284 / 50027281369 success | 6388990338 |
+| #67 | 401b18a59cd0f7d9695918e61fd7eb6aa9e3ff21 | de76d5442686ded0622a8afebb756359cc36f341 | 50028507646 / 50028507665 success | 50031552154 / 50031552226 success | 6389170501 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -106,7 +107,23 @@ independently downloaded):
 | 1.85.0 | 17101498482 | 395420046064d58c6ed4a3a98b9591bea6a4bb30647f167c10415634d2298c20 |
 | stable | 17101623357 | 7ccb0a1575d46572eb91718e8fccdba02313b6d0a2756e3b9eb27dafe04be33d |
 
-#65/#66 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
+#67 integrated [nonisomorphic context grammars](fc-context-grammar-v1.md).
+CI records 9,984 actual wire/grade comparisons; adaptive384/384,
+fixed grammar192/384 each, unseen-received-word subset288/288.
+Review reports a separate 7,560-state belief DP, two probes (1,2)
+identify all 12 registered codebooks, five slots suffice for open
+success, four slots give360/384. These shorter horizons are
+counterfactual for the fixed six-slot wire, not new live results.
+Public known-family references, not independent held-out families
+or naive language acquisition. PR archive API metadata, retrieved
+after merge (not independently downloaded or replayed):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17103707675 | c25229596d1e932cb653830aecded25d29729c0acda346fa574a1b4a2dd2826d |
+| stable | 17103102782 | 30cf4f7820a9cccb2b3623ff02cdbdabced6a0186b1174b85057456f43b6f780 |
+
+#65/#66/#67 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.
 
 ## Immediate work packages

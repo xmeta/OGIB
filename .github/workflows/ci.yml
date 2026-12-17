@@ -218,3 +218,15 @@ jobs:
           path: ${{ runner.temp }}/ogib-fc-grammar-evidence
           if-no-files-found: error
           retention-days: 14
+      - name: Verify interactive FC repair and feedback controls
+        run: |
+          cargo build --locked --offline --example fc_repair_session
+          mkdir -m 700 "$RUNNER_TEMP/ogib-fc-repair-evidence"
+          python3 scripts/test_fc_repair.py target/debug/examples/fc_repair_session --evidence "$RUNNER_TEMP/ogib-fc-repair-evidence/traces.jsonl"
+      - name: Archive public interactive repair FC traces
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-fc-repair-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-fc-repair-evidence
+          if-no-files-found: error
+          retention-days: 14
