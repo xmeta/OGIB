@@ -45,6 +45,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #70 | 20fd428075dea28a5d6e70cd6ba22296d7342e7b | 4eb8593ccdc376c0c3cdb53822e924f7df95d748 | 50050786793 / 50050786836 success | 50053759731 / 50053759665 success | 6391235098 |
 | #71 | 3897955ba148365073a1fd85845462b459ac5a44 | 8afdf2e8531400088ff1f4ebd54b1c3d45458cb2 | 50056851142 / 50056851145 success | 50061127661 / 50061127666 success | 6391873595 |
 | #72 | 5fdf26fcd174ea096f605e25d8013feb54ba6b00 | c4ed07ba5ea5d90452cdd3e7006b53e2b895965e | 50064413921 / 50064413851 success | 50069306694 / 50069307098 success | 6392597755 |
+| #73 | c5ce8ae00f82ed49b2c2cf14be902834bb8c0291 | 92246272ed3116cbedea15db9fea20bd0ab17b1b | 50069595567 / 50069595641 success | 50070840261 / 50070840185 success | 6392628412 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -195,6 +196,13 @@ metadata (ZIP not downloaded):
 |---|---|---|
 | 1.85.0 | 17121003613 | 73ebff851a2eaa2e5684fb2f5c5c8e860644caef98d22bd8fa09e1c729be2011 |
 | stable | 17121512733 | a9c0827dc5a78558aafa621960b1c4fa4e89969e8796ad9f0ac9c893b12cb253 |
+
+#73 integrated [attempt-bound calibration](calibration-binding-v1.md)
+after incorporating #72. Exact final HEAD approval 6392628412
+by metasquare-jp was submitted 2026-12-17 13:53:18 UTC, before
+merge at 14:03:36 UTC (GitHub review ID endpoint and PR metadata
+rechecked; no retrospective approval). Both CI variants succeeded.
+Public nonce/receipt binding, not authenticated live execution.
 
 #65/#66/#67/#68/#69/#70/#71/#72 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.

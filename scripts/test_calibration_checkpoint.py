@@ -132,6 +132,62 @@ class Tests(unittest.TestCase):
         ):
             e=copy.deepcopy(ENTRY);mutate(e)
             with self.assertRaises(ValueError):c.check_entry(e,EXPECTED)
+    def test_degenerate_pinned_key_rejected_before_signature(self):
+        # The identity key has a signature that older OpenSSL accepts for
+        # arbitrary messages. The correct fingerprint must not authorize it.
+        key=self.base/"identity.der"
+        identity=(1).to_bytes(32,"little")
+        raw=c.SPKI_PREFIX+identity
+        key.write_bytes(raw);pin=c.suite.sha(raw)
+        for passed in (False,True):
+            entry=copy.deepcopy(ENTRY)
+            entry["report"]["verified_summary"]["runs"][0]["passed"]=passed
+            entry["report_sha256"]=c.suite.sha(c.reg.canonical(
+                {"schema":1,"plan_sha256":EXPECTED,"ingest":entry["report"]}))
+            q={"payload":c.payload(entry,pin),
+               "signature":(identity+bytes(32)).hex()}
+            c.check_entry(entry,EXPECTED)
+            with patch.object(c,"signature_verify",side_effect=AssertionError("signature invoked")) as verify:
+                with self.assertRaisesRegex(ValueError,"identity"):
+                    self.verify(c.encode(q),key=key,pin=pin)
+                verify.assert_not_called()
+            with self.assertRaisesRegex(ValueError,"identity"):
+                c.sign(DB,ID,SOURCE,key,pin,EXPECTED,self.private,EXES,GRADER)
+
+    def test_point_validation_canonical_subgroup(self):
+        # Positive RFC 8032 section 7.1 public keys, and actual generated keys.
+        positives=(
+            "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+            "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+            self.public.read_bytes()[len(c.SPKI_PREFIX):].hex(),
+            self.other_public.read_bytes()[len(c.SPKI_PREFIX):].hex(),
+        )
+        def encode_y(y,sign=0):
+            return (y|(sign<<255)).to_bytes(32,"little")
+        for raw in positives:
+            c.validate_public_point(bytes.fromhex(raw))
+        # Pure torsion, noncanonical y, negative zero x, noncurve point.
+        negatives=[encode_y(y,sign) for y in (0,1,c.P-1,c.P,c.P+1,2**255-1) for sign in (0,1)]
+        # Translate each genuine key by the order-two point (0,-1).
+        # On the curve the translated point is (-x,-y), of order 2L.
+        for raw in positives:
+            v=int.from_bytes(bytes.fromhex(raw),"little")
+            negatives.append(encode_y((- (v&((1<<255)-1)))%c.P,1-(v>>255)))
+        # Find an encoding with nonsquare x² using Euler's criterion,
+        # independently of the production square-root computation.
+        for y in range(2,100):
+            x2=(y*y-1)*pow((c.D*y*y+1)%c.P,c.P-2,c.P)%c.P
+            if pow(x2,(c.P-1)//2,c.P)==c.P-1:
+                negatives.append(encode_y(y));break
+        else:self.fail("nonsquare fixture not found")
+        for raw in negatives:
+            with self.subTest(point=raw.hex()):
+                key=self.base/"bad.der"
+                der=c.SPKI_PREFIX+raw
+                key.write_bytes(der)
+                with self.assertRaises(ValueError):
+                    c.public_key(key,c.suite.sha(der))
+
     def test_sign_timeout_and_failure(self):
         with patch.object(c.subprocess,"run",side_effect=subprocess.TimeoutExpired("openssl",10)):
             with self.assertRaisesRegex(ValueError,"timeout"):

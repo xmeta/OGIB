@@ -19,6 +19,45 @@ MAX_CHECKPOINT=512*1024
 SPKI_PREFIX=bytes.fromhex("302a300506032b6570032100")
 DOMAIN="ogib-public-calibration-checkpoint-v1"
 
+# RFC 8032 sections 5.1 and 5.1.3: public point validation only.
+# https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1
+# No secret scalar processing, signing or signature verification here.
+P=2**255-19
+L=2**252+27742317777372353535851937790883648493
+D=(-121665*pow(121666,-1,P))%P
+SQRT_M1=pow(2,(P-1)//4,P)
+IDENTITY=(0,1)
+
+def point_add(a,b):
+    x,y=a;u,v=b
+    t=D*x*u*y*v%P
+    # Complete affine addition law for edwards25519 (a=-1, d nonsquare).
+    return ((x*v+y*u)*pow((1+t)%P,-1,P)%P,
+            (y*v+x*u)*pow((1-t)%P,-1,P)%P)
+
+def validate_public_point(raw):
+    if len(raw)!=32:raise ValueError("Ed25519 point length")
+    encoded=int.from_bytes(raw,"little")
+    sign=encoded>>255;y=encoded&((1<<255)-1)
+    if y>=P:raise ValueError("noncanonical Ed25519 public point")
+    y2=y*y%P
+    x2=(y2-1)*pow((D*y2+1)%P,-1,P)%P
+    x=pow(x2,(P+3)//8,P)
+    if x*x%P!=x2:x=x*SQRT_M1%P
+    if x*x%P!=x2 or (x==0 and sign):
+        raise ValueError("invalid Ed25519 public point")
+    if x&1!=sign:x=(-x)%P
+    point=(x,y)
+    if point==IDENTITY:raise ValueError("identity Ed25519 public point")
+    # L is prime. A nonidentity point satisfying [L]A=identity has
+    # exact order L, excluding every pure torsion and mixed-order point.
+    acc=IDENTITY
+    for bit in bin(L)[2:]:
+        acc=point_add(acc,acc)
+        if bit=="1":acc=point_add(acc,point)
+    if acc!=IDENTITY:
+        raise ValueError("Ed25519 public point outside prime-order subgroup")
+
 def hex_string(value,n):
     if type(value) is not str or not re.fullmatch("[0-9a-f]{"+str(n)+"}",value):
         raise ValueError("invalid hex identity")
@@ -76,6 +115,7 @@ def public_key(path,pin):
     with pathlib.Path(path).open("rb") as f:raw=f.read(45)
     if len(raw)!=44 or not raw.startswith(SPKI_PREFIX) or suite.sha(raw)!=pin:
         raise ValueError("trusted Ed25519 public key mismatch")
+    validate_public_point(raw[len(SPKI_PREFIX):])
     return raw
 
 def openssl(args):

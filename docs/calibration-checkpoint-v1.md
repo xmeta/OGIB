@@ -26,7 +26,15 @@ The verifier must obtain the **SHA-256 of the trusted public DER key**
 and the **expected reservation plan SHA-256** through trusted separate
 channels, not from the checkpoint or the archive that contains it.
 The public key file is an explicitly supplied trusted local file,
-exactly the 44-byte Ed25519 SubjectPublicKeyInfo DER form. No embedded
+exactly the 44-byte Ed25519 SubjectPublicKeyInfo DER form. A matching
+pin alone is not sufficient: require canonical curve-point decoding,
+reject negative-zero encodings, and require a nonidentity point of
+exact prime order L (compute [L]A and check identity). The public
+arithmetic follows RFC 8032 sections 5.1/5.1.3; signing and signature
+verification remain OpenSSL operations. This rejects all small-order
+and mixed-order public keys; normal trusted key generation and custody
+are still mandatory. OpenSSL pubcheck alone is not sufficient for
+this profile. No embedded
 or automatically selected keys, certificate trust-on-first-use,
 unsigned fallback, or algorithm negotiation.
 
@@ -100,7 +108,14 @@ noncanonical data, oversized/symlink inputs, invalid/missing
 evidence, wrong private key, pending/invalid record, schema mismatch
 and timeout. Tests do not create production trust anchors.
 
-Local OpenSSL 3.5.7/Python 3.14.6: nine methods passed on the
+Independent review found that a pinned identity public key could
+pass OpenSSL verification with a degenerate signature for unrelated
+messages. Regression tests require rejection before signature
+verification even with the correct key pin; canonical RFC vectors,
+normal generated keys, noncanonical and noncurve encodings, pure
+torsion and mixed-order translations are also checked.
+
+Local OpenSSL 3.5.7/Python 3.14.6: nine initial methods passed on the
 actual legacy registered suite (48 rows/242 files); nine passed
 again with #73's integrated-branch registry code and actual bound
 suite. After #73 merged, regenerated both real suites on main
@@ -109,4 +124,18 @@ against each (18/18, including CLI sign/verify). CI runs the tests against both 
 bound suite. No downloaded ZIP or production evaluator key used.
 The same test file works with either schema and checks actual
 registered re-verification, not just synthetic signature bytes.
-Independent review pending. Formal #3/#4/#11/#58 acceptance remains open.
+After the mandatory key-validation correction, all 11 methods
+passed against each real suite (22/22). Local differential
+comparison against the installed libsodium 1.0.21 (not a runtime
+dependency) agreed for 3,084 points: 512 prime-order positives,
+512 mixed-order 2L negatives, 2,048 deterministic arbitrary
+encodings (135 accepted, 1,913 rejected), and 12 boundary
+negatives. Reproduce with python3 scripts/compare_ed25519_points.py
+on a trusted libsodium >=1.0.21 environment. Older versions have
+documented mixed-order validation issues:
+https://github.com/jedisct1/libsodium-doc/blob/master/advanced/point-arithmetic.md
+The exact old implementation also accepted two coherent variants
+of a real bound report with the pinned identity key, while the
+corrected implementation rejected both before signature verification.
+Differential agreement is not a formal proof or independent review.
+Independent re-review pending. Formal #3/#4/#11/#58 acceptance remains open.
