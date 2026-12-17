@@ -40,6 +40,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #65 | 50bb1260b5ebdeea6bbd7bdc98720309cba038c9 | f1b767a771bbb11c0a29464a47c56c742c292d73 | 50021192935 / 50021192835 success | 50024586806 / 50024586623 success | 6388759412 |
 | #66 | 4189f1922916e8f65b616ab44c4f179b4c6af5c9 | 40ef11ffe81d7f94a772b749a94a1fbe3e4f3d05 | 50025928654 / 50025928623 success | 50027281284 / 50027281369 success | 6388990338 |
 | #67 | 401b18a59cd0f7d9695918e61fd7eb6aa9e3ff21 | de76d5442686ded0622a8afebb756359cc36f341 | 50028507646 / 50028507665 success | 50031552154 / 50031552226 success | 6389170501 |
+| #68 | 28ef6b1e4d06591fbe3355e7d0de2fbc09a77e00 | d3729af7678a567e714c5240158f788fa04cfb3a | 50032670016 / 50032670006 success | 50044046632 / 50044046735 success | 6389937635 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -123,7 +124,23 @@ after merge (not independently downloaded or replayed):
 | 1.85.0 | 17103707675 | c25229596d1e932cb653830aecded25d29729c0acda346fa574a1b4a2dd2826d |
 | stable | 17103102782 | 30cf4f7820a9cccb2b3623ff02cdbdabced6a0186b1174b85057456f43b6f780 |
 
-#65/#66/#67 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
+#68 integrated [interactive repair](fc-interactive-repair-v1.md).
+CI records 7,776 actual wire/grade comparisons; adaptive and alternate
+972/972, changed810/810, first-error648/648 repair+pass. Review reports
+6,804 independent model sessions and 3,216 belief DP states; five
+later slots suffice for perfect open success, four slots attain 2/3
+under full uniform prior. Shorter horizons are counterfactual, not live
+wire results. The known phase boundary and independent later map make
+the early exchange unnecessary for later success; this is not evidence
+of autonomous change-point detection or transfer. PR archive API
+metadata reported by reviewer (not independently downloaded or replayed):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17103539821 | ee9f73ced6b13eb48411873bfa9bd0dde20ba427c4b1ee7a2f02be109c6d3c98 |
+| stable | 17105606704 | d17515b476543e903d510cd4185f43d255b677e17cc29da6ced30006dd963a62 |
+
+#65/#66/#67/#68 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.
 
 ## Immediate work packages

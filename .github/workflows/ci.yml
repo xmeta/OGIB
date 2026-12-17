@@ -230,3 +230,15 @@ jobs:
           path: ${{ runner.temp }}/ogib-fc-repair-evidence
           if-no-files-found: error
           retention-days: 14
+      - name: Verify finite FC uncertainty scoring and false-certainty controls
+        run: |
+          cargo build --locked --offline --example fc_uncertainty_session
+          mkdir -m 700 "$RUNNER_TEMP/ogib-fc-uncertainty-evidence"
+          python3 scripts/test_fc_uncertainty.py target/debug/examples/fc_uncertainty_session --evidence "$RUNNER_TEMP/ogib-fc-uncertainty-evidence/traces.jsonl"
+      - name: Archive public FC uncertainty traces
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-fc-uncertainty-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-fc-uncertainty-evidence
+          if-no-files-found: error
+          retention-days: 14
