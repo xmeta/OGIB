@@ -194,3 +194,15 @@ jobs:
           path: ${{ runner.temp }}/ogib-fc-joint-evidence
           if-no-files-found: error
           retention-days: 14
+      - name: Verify exact public FC budget curves and condition-unknown policy
+        run: |
+          cargo build --locked --offline --example fc_joint_session
+          mkdir -m 700 "$RUNNER_TEMP/ogib-fc-budget-evidence"
+          python3 scripts/test_fc_joint_budget.py target/debug/examples/fc_joint_session --evidence "$RUNNER_TEMP/ogib-fc-budget-evidence/traces.jsonl"
+      - name: Archive public joint FC budget traces
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-fc-budget-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-fc-budget-evidence
+          if-no-files-found: error
+          retention-days: 14
