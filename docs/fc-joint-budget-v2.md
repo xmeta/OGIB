@@ -14,7 +14,7 @@ including invalid/no-op frames; initial 30 bytes, then H four-byte
 replies for H two-byte inputs. Zero budget is a completed transport
 with a failed joint outcome. Incomplete frames or invalid operator
 arguments are invalid infrastructure (exit 2). The live wire does not
-expose the grade. Grade mode `fc_joint_session grade 2 ... H` requires
+expose the grade. Extra queued bytes after H exchanges are not executed. Grade mode `fc_joint_session grade 2 ... H` requires
 exactly 2H input bytes and returns the original grade fields. Version
 1 remains six exchanges with no budget argument. No reset. See
 [transport-only instructions](../tasks/public/fc-joint-v2/transport.md).
