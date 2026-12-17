@@ -179,6 +179,14 @@ jobs:
           path: ${{ runner.temp }}/ogib-bound-calibration-evidence
           if-no-files-found: error
           retention-days: 14
+      - name: Verify signed public calibration checkpoints
+        run: |
+          evidence="$RUNNER_TEMP/ogib-calibration-evidence"
+          bound="$RUNNER_TEMP/ogib-bound-calibration-evidence"
+          openssl version
+          args=("$evidence/bin/pilot_session" "$evidence/bin/fc_opaque_session" "$evidence/bin/fc_exchange_session" "$evidence/bin/civilization_session" "$evidence/bin/binary_grade")
+          python3 scripts/test_calibration_checkpoint.py "$evidence/attempts.sqlite" calibration-ci "$evidence/suite" "${args[@]}"
+          python3 scripts/test_calibration_checkpoint.py "$bound/attempts.sqlite" bound-ci "$bound/suite" "${args[@]}"
       - name: Verify public D6 source reconciliation artifacts
         run: |
           cargo build --locked --offline --example source_reconciliation
