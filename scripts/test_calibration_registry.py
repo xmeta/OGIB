@@ -94,8 +94,61 @@ with r.connection(sys.argv[1]) as db:
             for query in ("DELETE FROM attempts","UPDATE attempts SET plan_sha='bad'",
                           "DELETE FROM outcomes","UPDATE outcomes SET reason='bad'"):
                 with self.assertRaises(sqlite3.IntegrityError):db.execute(query)
-            db.execute("PRAGMA user_version=2")
+            db.execute(f"PRAGMA user_version={reg.SCHEMA+1}")
         with self.assertRaisesRegex(ValueError,"schema"):reg.inspect(self.db,"a")
+    def test_replace_and_upsert_cannot_rewrite_or_transfer(self):
+        # Actual production schema. Test with recursive triggers enabled
+        # through the wrapper and explicitly disabled on a separate SQLite
+        # connection, not just the application's normal INSERT statements.
+        a=self.plan("a");b=self.plan("b")
+        reg.reserve(self.db,a);reg.reserve(self.db,b)
+        self.assertTrue(reg.commit_verified(self.db,a,REPORT))
+        original=reg.inspect(self.db,"a")
+        pending=reg.inspect(self.db,"b")
+        digest=original["evidence_sha256"]
+        attacks=(
+            ("INSERT OR REPLACE INTO attempts VALUES('a',X'02','newhash')",()),
+            ("REPLACE INTO attempts VALUES('a',X'02','newhash')",()),
+            ("INSERT OR REPLACE INTO outcomes(id,status,reason) VALUES('a','invalid','duplicate_evidence')",()),
+            ("INSERT OR REPLACE INTO outcomes VALUES('b','verified',?,X'02','hash2',NULL)",(digest,)),
+            ("INSERT INTO attempts VALUES('a',X'02','hash') ON CONFLICT(id) DO UPDATE SET plan=excluded.plan",()),
+            ("INSERT INTO outcomes VALUES('b','verified',?,X'02','hash2',NULL) ON CONFLICT(evidence_sha) DO UPDATE SET id=excluded.id",(digest,)),
+            ("INSERT OR IGNORE INTO attempts VALUES('a',X'02','hash')",()),
+        )
+        def reject(db):
+            before=tuple(db.execute("SELECT * FROM attempts ORDER BY id"))+tuple(db.execute("SELECT * FROM outcomes ORDER BY id"))
+            for query,args in attacks:
+                with self.subTest(query=query,recursive=db.execute("PRAGMA recursive_triggers").fetchone()):
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,"append-only registry"):
+                        db.execute(query,args)
+                    self.assertEqual(before,tuple(db.execute("SELECT * FROM attempts ORDER BY id"))+tuple(db.execute("SELECT * FROM outcomes ORDER BY id")))
+            # No hidden rowid unique key is available for REPLACE.
+            for table in ("attempts","outcomes"):
+                with self.assertRaises(sqlite3.OperationalError):
+                    db.execute(f"SELECT rowid FROM {table}")
+        with reg.connection(self.db) as db:
+            self.assertEqual(db.execute("PRAGMA recursive_triggers").fetchone(),(1,))
+            reject(db)
+        with sqlite3.connect(self.db,isolation_level=None) as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA recursive_triggers=OFF")
+            self.assertEqual(db.execute("PRAGMA recursive_triggers").fetchone(),(0,))
+            reject(db)
+        self.assertEqual(reg.inspect(self.db,"a"),original)
+        self.assertEqual(reg.inspect(self.db,"b"),pending)
+        # Valid new reservation, duplicate handling, and multiple NULL
+        # evidence digests for distinct invalid outcomes still work.
+        self.assertFalse(reg.commit_verified(self.db,b,REPORT))
+        c=self.plan("c");reg.reserve(self.db,c)
+        reg.invalid(self.db,c,"execution_or_verification_failed")
+        self.assertEqual(reg.inspect(self.db,"b")["reason"],"duplicate_evidence")
+        self.assertEqual(reg.inspect(self.db,"c")["status"],"invalid")
+        self.assertEqual(reg.inspect(self.db,"a"),original)
+    def test_pre_release_schema_rejected_without_migration(self):
+        with reg.connection(self.db) as db:
+            db.execute("PRAGMA user_version=1")
+        with self.assertRaisesRegex(ValueError,"schema"):
+            reg.inspect(self.db,"missing")
     def test_init_and_path_boundaries(self):
         with self.assertRaises(FileExistsError):reg.initialize(self.db)
         with self.assertRaises(FileNotFoundError):reg.inspect(self.base/"missing","a")

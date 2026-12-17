@@ -49,10 +49,18 @@ constitute registered runs.
   already occurs in another verified attempt. Not a failed model score.
 
 Use BEGIN IMMEDIATE, foreign keys, unique ID and evidence constraints,
-DELETE journal mode and synchronous FULL on every connection. Init
+DELETE journal mode, synchronous FULL and recursive_triggers=ON on
+every registry connection (foreign keys and recursive triggers checked). Init
 also fsyncs the database parent after creation. Plan and terminal
-outcome are separate append-only tables; update/delete triggers reject
-ordinary mutations. A concurrent duplicate reservation or terminal
+outcome are separate append-only WITHOUT ROWID tables; update/delete
+triggers reject ordinary mutations. BEFORE INSERT guards reject a
+conflicting reservation ID, outcome ID or non-null evidence digest
+before SQLite conflict resolution, including REPLACE, UPSERT and
+INSERT OR IGNORE even on a separate connection with recursive triggers
+disabled. WITHOUT ROWID removes the implicit replacement key. The
+pre-merge database schema 1 is not accepted by the corrected schema 2
+implementation; no automatic migration or reset. The report/plan
+format and historical suite manifest are unchanged. A concurrent duplicate reservation or terminal
 publication fails rather than overwriting. Commit stores the report and
 outcome together. Inspect reconstructs the persisted state and checks
 stored hash bindings; it does not execute the suite or reverify the
@@ -96,6 +104,12 @@ different IDs, reservation binding, failure consuming an ID, component
 change, concurrent processes reserving the same ID, abrupt subprocess
 death with uncommitted outcome, append-only triggers, private-path and
 schema restrictions and detection of inconsistent stored report hashes.
+Independent review found that the original UPDATE/DELETE triggers
+alone allowed implicit deletions through INSERT OR REPLACE. Regression
+tests exercise the actual schema with both recursive trigger settings,
+check the original plan/report/evidence bytes and pending state remain
+unchanged, reject hidden rowid access, and confirm that normal
+reservations and duplicate-evidence invalid outcomes still work.
 Database and report are archived alongside the public suite for 14 days.
 Archive copies are evidence, not automatically trusted operational DBs.
 

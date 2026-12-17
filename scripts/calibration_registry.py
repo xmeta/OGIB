@@ -16,14 +16,14 @@ import calibration_ingest as ingest
 import public_calibration as suite
 
 APP_ID=0x4f474942
-SCHEMA=1
+SCHEMA=2
 MAX_RECORD=256*1024
 EXE_NAMES=("text","opaque-goal","bilateral","civilization")
 DDL=(
     """CREATE TABLE attempts(
         id TEXT PRIMARY KEY NOT NULL,
         plan BLOB NOT NULL,
-        plan_sha TEXT NOT NULL)""",
+        plan_sha TEXT NOT NULL) WITHOUT ROWID""",
     """CREATE TABLE outcomes(
         id TEXT PRIMARY KEY NOT NULL REFERENCES attempts(id),
         status TEXT NOT NULL CHECK(status IN ('verified','invalid')),
@@ -34,12 +34,26 @@ DDL=(
         CHECK((status='verified' AND evidence_sha IS NOT NULL AND report IS NOT NULL
                AND report_sha IS NOT NULL AND reason IS NULL) OR
               (status='invalid' AND evidence_sha IS NULL AND report IS NULL
-               AND report_sha IS NULL AND reason IS NOT NULL)))""",
+               AND report_sha IS NULL AND reason IS NOT NULL))) WITHOUT ROWID""",
 )
 for table in ("attempts","outcomes"):
     for op in ("UPDATE","DELETE"):
         DDL+=(f"CREATE TRIGGER immutable_{table}_{op.lower()} BEFORE {op} ON {table} "
               "BEGIN SELECT RAISE(ABORT,'append-only registry'); END",)
+# REPLACE can delete conflicting rows without firing DELETE triggers when
+# recursive_triggers is off. Check all unique keys before conflict handling,
+# including on ordinary external connections. WITHOUT ROWID eliminates an
+# otherwise hidden integer key that could also cause a replacement.
+DDL+=(
+    """CREATE TRIGGER immutable_attempts_insert BEFORE INSERT ON attempts
+       WHEN EXISTS(SELECT 1 FROM attempts WHERE id=NEW.id)
+       BEGIN SELECT RAISE(ABORT,'append-only registry'); END""",
+    """CREATE TRIGGER immutable_outcomes_insert BEFORE INSERT ON outcomes
+       WHEN EXISTS(SELECT 1 FROM outcomes WHERE id=NEW.id)
+         OR (NEW.evidence_sha IS NOT NULL AND
+             EXISTS(SELECT 1 FROM outcomes WHERE evidence_sha=NEW.evidence_sha))
+       BEGIN SELECT RAISE(ABORT,'append-only registry'); END""",
+)
 
 def canonical(obj):
     raw=suite.encode(obj)
@@ -64,6 +78,10 @@ def connection(path,initializing=False):
     db=sqlite3.connect(p.as_uri()+"?mode=rw",uri=True,timeout=5,isolation_level=None)
     try:
         db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA recursive_triggers=ON")
+        if (db.execute("PRAGMA foreign_keys").fetchone()!=(1,) or
+            db.execute("PRAGMA recursive_triggers").fetchone()!=(1,)):
+            raise ValueError("registry requires foreign keys and recursive triggers")
         db.execute("PRAGMA synchronous=FULL")
         if db.execute("PRAGMA journal_mode").fetchone()!=("delete",):
             raise ValueError("registry requires DELETE journal")
