@@ -115,13 +115,14 @@ def snapshot(source,destination):
         if start!=identity(os.fstat(root)):raise ValueError("evidence root changed")
     return {"files":len(snap.index),"bytes":snap.total,"index":snap.index}
 
-def verify(source,revision,exes,grader):
-    suite.check_revision(revision)
+def verify(source,revision,exes,grader,binding=None):
+    suite.check_revision(revision);suite.check_binding(binding)
     # Source data never becomes executable, including any adjacent bin/.
     # The grader and executables are explicitly trusted operator inputs.
     with tempfile.TemporaryDirectory(prefix="ogib-calibration-snapshot-") as tmp:
         inventory=snapshot(source,tmp)
-        result=suite.verify(tmp,revision,exes,grader)
+        result=(suite.verify(tmp,revision,exes,grader) if binding is None else
+                suite.verify(tmp,revision,exes,grader,binding))
         return {"schema":1,"kind":"public-calibration-bounded-ingest",
                 "official":False,"source_snapshot":inventory,"verified_summary":result}
 

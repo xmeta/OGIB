@@ -160,6 +160,24 @@ jobs:
           path: ${{ runner.temp }}/ogib-calibration-evidence
           if-no-files-found: error
           retention-days: 14
+      - name: Verify attempt-bound public calibration evidence
+        run: |
+          legacy="$RUNNER_TEMP/ogib-calibration-evidence"
+          bound="$RUNNER_TEMP/ogib-bound-calibration-evidence"
+          mkdir -m 700 "$bound"
+          args=("$legacy/bin/pilot_session" "$legacy/bin/fc_opaque_session" "$legacy/bin/fc_exchange_session" "$legacy/bin/civilization_session" "$legacy/bin/binary_grade")
+          python3 scripts/calibration_registry.py init "$bound/attempts.sqlite"
+          python3 scripts/calibration_registry.py run-bound "$bound/attempts.sqlite" bound-ci "$GITHUB_SHA" tasks/public/calibration-v1.json "$bound/suite" "${args[@]}" > "$bound/registered-attempt.json"
+          python3 scripts/calibration_registry.py reverify-bound "$bound/attempts.sqlite" bound-ci "$bound/suite" "${args[@]}" > "$bound/reopened-attempt.json"
+          cmp "$bound/registered-attempt.json" "$bound/reopened-attempt.json"
+          python3 scripts/test_calibration_binding.py "$bound/suite" "$bound/attempts.sqlite" bound-ci "$legacy/suite" "$GITHUB_SHA" tasks/public/calibration-v1.json "${args[@]}"
+      - name: Archive attempt-bound public calibration evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-bound-calibration-evidence-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/ogib-bound-calibration-evidence
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify public D6 source reconciliation artifacts
         run: |
           cargo build --locked --offline --example source_reconciliation

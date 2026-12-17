@@ -43,6 +43,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #68 | 28ef6b1e4d06591fbe3355e7d0de2fbc09a77e00 | d3729af7678a567e714c5240158f788fa04cfb3a | 50032670016 / 50032670006 success | 50044046632 / 50044046735 success | 6389937635 |
 | #69 | f3435e4b14c472955e87ce19c1c35cc3f52c6eb0 | 301f1529a1602197ebb1915985cd5adfe1a730e5 | 50045146611 / 50045146869 success | 50049774005 / 50049773986 success | 6390884596 |
 | #70 | 20fd428075dea28a5d6e70cd6ba22296d7342e7b | 4eb8593ccdc376c0c3cdb53822e924f7df95d748 | 50050786793 / 50050786836 success | 50053759731 / 50053759665 success | 6391235098 |
+| #71 | 3897955ba148365073a1fd85845462b459ac5a44 | 8afdf2e8531400088ff1f4ebd54b1c3d45458cb2 | 50056851142 / 50056851145 success | 50061127661 / 50061127666 success | 6391873595 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -170,7 +171,19 @@ downloaded or replayed):
 | 1.85.0 | 17116161470 | ec0b7a053785da064aa32ddddcbc6be19df1d8c3c77ee3d17cd56d4ff48ab339 |
 | stable | 17114247945 | 2512aabe6b70bab958e502e164da88532479ce6d9bc6c314c2bf95e1b1ffe9b4 |
 
-#65/#66/#67/#68/#69/#70 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
+#71 integrated [durable public attempt registry](calibration-registry-v1.md).
+Independent review reports 62/62 conflict operations rejected
+after correcting implicit SQLite REPLACE; CI 11 registry tests,
+13 ingest and 7 historical mutation tests per toolchain.
+No independent custody or execution authentication. PR artifact
+API metadata retrieved from exact run (ZIP not downloaded):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17117173329 | 7372f11f664b73489ad42bbfe26ee78ea3699717b19073dcd2cc88aa52a25d3c |
+| stable | 17117582660 | 3c79106144045add514465dde3550ec0a0f6eed1bb67349f97a503ee289bd607 |
+
+#65/#66/#67/#68/#69/#70/#71 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.
 
 ## Immediate work packages
