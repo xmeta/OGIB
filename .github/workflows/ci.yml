@@ -144,7 +144,11 @@ jobs:
             cp "target/debug/examples/$exe" "$evidence/bin/$exe"
           done
           args=("$evidence/bin/pilot_session" "$evidence/bin/fc_opaque_session" "$evidence/bin/fc_exchange_session" "$evidence/bin/civilization_session" "$evidence/bin/binary_grade")
-          python3 scripts/public_calibration.py tasks/public/calibration-v1.json "$GITHUB_SHA" "$evidence/suite" "${args[@]}"
+          python3 scripts/calibration_registry.py init "$evidence/attempts.sqlite"
+          python3 scripts/calibration_registry.py run "$evidence/attempts.sqlite" calibration-ci "$GITHUB_SHA" tasks/public/calibration-v1.json "$evidence/suite" "${args[@]}" > "$evidence/registered-attempt.json"
+          python3 scripts/calibration_registry.py inspect "$evidence/attempts.sqlite" calibration-ci > "$evidence/reopened-attempt.json"
+          cmp "$evidence/registered-attempt.json" "$evidence/reopened-attempt.json"
+          python3 scripts/test_calibration_registry.py "$evidence/suite" "$GITHUB_SHA" tasks/public/calibration-v1.json "${args[@]}"
           python3 scripts/public_calibration.py verify "$GITHUB_SHA" "$evidence/suite" "${args[@]}"
           python3 scripts/test_calibration_evidence.py "$evidence/suite" "$GITHUB_SHA" "${args[@]}"
           python3 scripts/test_calibration_ingest.py "$evidence/suite" "$GITHUB_SHA" "${args[@]}"
