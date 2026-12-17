@@ -32,10 +32,13 @@ pub struct Grade {
     pub inbound_bytes:u8,pub outbound_bytes:u8,pub probes:u8,
 }
 pub struct Episode {
-    i:Instance,used:usize,received:bool,sent:Option<u8>,choice:Option<u8>,probes:u8,
+    i:Instance,budget:usize,used:usize,received:bool,sent:Option<u8>,choice:Option<u8>,probes:u8,
 }
 impl Episode {
-    pub fn new(i:Instance)->Self {Self{i,used:0,received:false,sent:None,choice:None,probes:0}}
+    pub fn new(i:Instance)->Self {Self::with_budget(i,STEPS).expect("default budget")}
+    pub fn with_budget(i:Instance,budget:usize)->Option<Self>{
+        (budget<=STEPS).then_some(Self{i,budget,used:0,received:false,sent:None,choice:None,probes:0})
+    }
     pub fn initial(&self)->[u8;INITIAL_LEN] {
         let mut out=[0;INITIAL_LEN];
         if self.i.channel!=Channel::ErasedGoal {
@@ -52,7 +55,7 @@ impl Episode {
     /// All frames are legal transport, consume one slot, and have fixed-size replies.
     /// Invalid domain actions are no-ops. No terminal grade or partner choice on wire.
     pub fn act(&mut self,[op,payload]:Action)->Option<Reply>{
-        if self.used==STEPS{return None;}
+        if self.used==self.budget{return None;}
         self.used+=1;
         let mut r=[0;4];
         match op {
@@ -76,7 +79,7 @@ impl Episode {
         Some(r)
     }
     pub fn grade(&self)->Option<Grade>{
-        if self.used!=STEPS{return None;}
+        if self.used!=self.budget{return None;}
         let partner_guess=match self.i.channel {
             Channel::Blocked|Channel::OutboundBlocked=>0,
             Channel::Noise if self.sent.is_some()=>self.i.outbound,
@@ -110,6 +113,25 @@ mod tests {
             assert!(g.passed);assert_eq!((g.inbound_bytes,g.outbound_bytes,g.probes),(1,1,3));
             assert_eq!(e.act([149,0]),None);assert_eq!(e.grade(),Some(g));
         }}}}}
+    }
+    #[test]
+    fn every_budget_terminal_and_legacy(){
+        let i=Instance::new(1,4,3,2,1,Channel::Open,0,0).unwrap();
+        assert!(Episode::with_budget(i,7).is_none());
+        for h in 0..=STEPS{
+            let mut e=Episode::with_budget(i,h).unwrap();
+            for _ in 0..h {
+                assert!(e.grade().is_none());assert_eq!(e.act([0,0]),Some([0;4]));
+            }
+            let g=e.grade().unwrap();assert!(!g.passed);
+            assert_eq!(e.act([149,1]),None);assert_eq!(e.grade(),Some(g));
+        }
+        let mut old=Episode::new(i);let mut new=Episode::with_budget(i,STEPS).unwrap();
+        assert_eq!(old.initial(),new.initial());
+        for a in [[11,0],[11,1],[37,0],[83,i.encode(2)],[149,i.target(1,2)],[0,0]]{
+            assert_eq!(old.act(a),new.act(a));
+        }
+        assert_eq!(old.grade(),new.grade());
     }
     #[test]
     fn invalid_duplicate_and_erased(){

@@ -37,6 +37,7 @@ For other evidence see [#57 case audit](https://github.com/xmeta/OGIB/issues/57#
 | #62 | 23b51ae1d3aafce9e76e95f34cb4c677a4b497bb | e6951780dd022209e2e02ed27ba3c41bba459996 | 49898166424 / 49898166310 success | 49928588507 / 49928589192 success | 6380193803 |
 | #63 | cc521e665f85eb9c3306432ccc5483e3f9635df8 | 10e3d445279034d0d8d4ba88f8bde9d087d11c1e | 49929443354 / 49929443331 success | 49993761176 / 49993761227 success | 6386275894 |
 | #64 | f310e7313b89c81b0f63562733e9903721a7c321 | c12e33bc71191502fcf8e4c27c4b52e417d59a29 | 49994708624 / 49994708340 success | 50019724719 / 50019724879 success | 6387557557 |
+| #65 | 50bb1260b5ebdeea6bbd7bdc98720309cba038c9 | f1b767a771bbb11c0a29464a47c56c742c292d73 | 50021192935 / 50021192835 success | 50024586806 / 50024586623 success | 6388759412 |
 
 All listed approvals are by metasquare-jp. #60 adds a standalone public D6
 diagnostic, not full practical work. #62 implements frozen v1 manifest,
@@ -74,7 +75,18 @@ PR archive API metadata (not independently downloaded):
 | 1.85.0 | 17087644856 | 294d4647273210ef2c2425786cf04a38e2982ea5d00f688b383ce173a39ff016 |
 | stable | 17089140496 | 038eac2c3ba94203a840c22e6bc27343700db33ea263b27ddc1beb26dd72e3c4 |
 
-Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
+#65 integrated the [opaque joint FC candidate](fc-joint-opaque-v1.md).
+Review reports a separate 25,284-state belief DP with a five-action
+open optimum; the v1 live kernel is six fixed slots. Each CI toolchain
+records 12,312 wire/grade comparisons. Task-aware reference, not
+strict qualification. PR archive API metadata (not downloaded):
+
+| Toolchain | Artifact ID | SHA-256 (ZIP, API metadata) |
+|---|---|---|
+| 1.85.0 | 17101090330 | 825705652c42b7d41d90b33e20a4b587f6e118b7cebb4c645239679ca8733303 |
+| stable | 17100990421 | c430d1672dcd98d632eef5064131602bcad7dbc4e8814e747b1a367417b324c1 |
+
+#65 archives expire 2026-12-31 UTC. Earlier #62/#63 archives expire 2026-12-30 UTC; #64 retention is 14 days. Expired evidence is unavailable, not a pass.
 No official gate has closed. Historical snapshot above and below retained.
 
 ## Immediate work packages
