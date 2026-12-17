@@ -64,6 +64,9 @@ pub struct Grade{pub cost:u16,pub scenarios:Vec<Scenario>,pub passed:bool}
 /// edge order. Incoming units cannot depart on another edge in the same tick;
 /// outgoing transfers do not free destination reservation space until next tick.
 pub fn grade(network:&FrozenNetwork)->Grade{
+    grade_profile(network,&SUPPLY,&DEMAND)
+}
+pub(crate) fn grade_profile(network:&FrozenNetwork,supply:&[[u16;TICKS];2],demands:&[u16;TICKS])->Grade{
     let caps:Vec<u16>=network.capacities().iter().map(|&c|u16::from(c)).collect();
     let edges:Vec<_>=network.edges().collect();
     let sink=caps.len()-1;
@@ -75,7 +78,7 @@ pub fn grade(network:&FrozenNetwork)->Grade{
             let mut ticks=Vec::new();
             let mut total_unmet=0;
             for t in 0..TICKS{
-                let offered=SUPPLY[usize::from(shock)][t];
+                let offered=supply[usize::from(shock)][t];
                 let accepted=offered.min(caps[0]-stock[0]);
                 stock[0]+=accepted;
                 let mut available=stock.clone();
@@ -88,7 +91,7 @@ pub fn grade(network:&FrozenNetwork)->Grade{
                     available[a]-=flow;space[b]-=flow;
                     stock[a]-=flow;stock[b]+=flow;flows.push(flow);
                 }
-                let demand=DEMAND[t];
+                let demand=demands[t];
                 let delivered=demand.min(stock[sink]);
                 stock[sink]-=delivered;
                 let unmet=demand-delivered;
@@ -106,19 +109,20 @@ pub fn grade(network:&FrozenNetwork)->Grade{
 // separate vector. Receiver capacity is reserved from the original snapshot.
 // Does not call grade(), or use the primary simulator's min/delta flow logic.
 fn reference_grade(network:&FrozenNetwork)->Grade{
+    reference_profile(network,&[[4;8],[4,4,0,0,6,6,4,4]],&[0,0,2,3,3,3,3,3])
+}
+pub(crate) fn reference_profile(network:&FrozenNetwork,supplies:&[[u16;TICKS];2],demands:&[u16;TICKS])->Grade{
     let bytes=network.bytes();
     let (n,m)=(bytes[5] as usize,bytes[6] as usize);
     let caps=&bytes[7..7+n];
     let rows:Vec<_>=bytes[7+n..].chunks_exact(3).collect();
     let mut scenarios=Vec::new();
-    let supplies=[[4u16;8],[4,4,0,0,6,6,4,4]];
-    let demands=[0u16,0,2,3,3,3,3,3];
     for (mode,supply) in supplies.iter().enumerate(){
         for case in 0..=m{
             let fault=case.checked_sub(1);
             let mut stored=vec![0u16;n];
             let mut ticks=Vec::new();
-            for (t,(&offered,&demand)) in supply.iter().zip(&demands).enumerate(){
+            for (t,(&offered,&demand)) in supply.iter().zip(demands).enumerate(){
                 let mut accepted=0;
                 for _ in 0..offered{
                     if stored[0]<u16::from(caps[0]){stored[0]+=1;accepted+=1;}
