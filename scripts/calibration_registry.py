@@ -8,6 +8,7 @@ import json
 import os
 import pathlib
 import re
+import secrets
 import sqlite3
 import stat
 import sys
@@ -114,7 +115,7 @@ def initialize(path):
     try:os.fsync(parent)
     finally:os.close(parent)
 
-def plan_for(id,revision,exes,grader):
+def plan_for(id,revision,exes,grader,nonce=None):
     attempt_id(id);suite.check_revision(revision)
     if set(exes)!=set(EXE_NAMES):raise ValueError("wrong executable set")
     components=suite.components(exes,grader)
@@ -126,13 +127,36 @@ def plan_for(id,revision,exes,grader):
           suite.gateway.bilateral,suite.gateway.civilization,ingest)
     helpers={pathlib.Path(m.__file__).name:suite.file_sha(m.__file__) for m in mods}
     helpers[pathlib.Path(__file__).name]=suite.file_sha(__file__)
-    return {"schema":1,"kind":"public-calibration-attempt","official":False,
+    plan={"schema":1,"kind":"public-calibration-attempt","official":False,
             "attempt_id":id,"declared_revision":revision,
             "manifest_sha256":suite.FROZEN_MANIFEST_SHA256,
             "component_sha256":components,"helper_sha256":helpers}
+    if nonce is not None:
+        if type(nonce) is not str or not re.fullmatch(r"[0-9a-f]{32}",nonce):
+            raise ValueError("attempt nonce")
+        plan.update(schema=2,nonce=nonce)
+    return plan
+
+def binding_for(plan):
+    if type(plan.get("schema")) is not int:raise ValueError("attempt plan schema")
+    if plan["schema"]==1 and "nonce" not in plan:return None
+    if plan["schema"]!=2 or type(plan.get("nonce")) is not str or not re.fullmatch(r"[0-9a-f]{32}",plan["nonce"]):
+        raise ValueError("attempt plan schema or nonce")
+    return suite.sha(canonical(plan))
+
+def validate_report(plan,report):
+    summary=report["verified_summary"]
+    binding=binding_for(plan)
+    if (not suite.strict.exact(summary.get("schema"),2 if binding is None else 3)
+            or (("attempt_binding" in summary) if binding is None else
+                summary.get("attempt_binding")!=binding)
+            or summary["declared_revision"]!=plan["declared_revision"]
+            or summary["manifest_sha256"]!=plan["manifest_sha256"]
+            or not suite.strict.exact(summary["component_sha256"],plan["component_sha256"])):
+        raise ValueError("verified report does not match reservation")
 
 def reserve(path,plan):
-    id=attempt_id(plan["attempt_id"]);raw=canonical(plan)
+    id=attempt_id(plan["attempt_id"]);binding_for(plan);raw=canonical(plan)
     with connection(path) as db,transaction(db):
         if db.execute("SELECT 1 FROM attempts WHERE id=?",(id,)).fetchone():
             raise ValueError("attempt already reserved")
@@ -156,11 +180,8 @@ def invalid(path,plan,reason):
 
 def commit_verified(path,plan,report):
     # Internal trusted call only. Public CLI never accepts a report file.
-    summary=report["verified_summary"];inventory=report["source_snapshot"]
-    if (summary["declared_revision"]!=plan["declared_revision"] or
-        summary["manifest_sha256"]!=plan["manifest_sha256"] or
-        not suite.strict.exact(summary["component_sha256"],plan["component_sha256"])):
-        raise ValueError("verified report does not match reservation")
+    validate_report(plan,report)
+    inventory=report["source_snapshot"]
     evidence=suite.sha(canonical(inventory))
     raw=canonical({"schema":1,"plan_sha256":suite.sha(canonical(plan)),"ingest":report})
     id=plan["attempt_id"]
@@ -175,16 +196,25 @@ def commit_verified(path,plan,report):
                        (id,evidence,raw,suite.sha(raw)))
     return not duplicate
 
-def run(path,id,revision,manifest,output,exes,grader):
+def run(path,id,revision,manifest,output,exes,grader,*,bound=False):
     # Validate trusted input before consuming an identity; after reservation
     # every failed run consumes it. No resume or ID reuse.
     raw=suite.limited(manifest,suite.MAX_MANIFEST);suite.load(raw)
-    plan=plan_for(id,revision,exes,grader)
+    nonce=secrets.token_hex(16) if bound else None
+    plan=plan_for(id,revision,exes,grader,nonce) if bound else plan_for(id,revision,exes,grader)
+    binding=binding_for(plan)
     reserve(path,plan)
     try:
-        suite.run(manifest,revision,exes,grader,output)
-        report=ingest.verify(output,revision,exes,grader)
-        if not suite.strict.exact(plan,plan_for(id,revision,exes,grader)):
+        if bound:
+            suite.run(manifest,revision,exes,grader,output,binding)
+            report=ingest.verify(output,revision,exes,grader,binding)
+            current=plan_for(id,revision,exes,grader,nonce)
+        else:
+            suite.run(manifest,revision,exes,grader,output)
+            report=ingest.verify(output,revision,exes,grader)
+            current=plan_for(id,revision,exes,grader)
+        validate_report(plan,report)
+        if not suite.strict.exact(plan,current):
             raise ValueError("registered components changed")
     except Exception:
         invalid(path,plan,"execution_or_verification_failed")
@@ -206,6 +236,7 @@ def inspect(path,id):
     plan=suite.strict.strict_json(raw)
     if canonical(plan)!=raw or suite.sha(raw)!=sha or plan["attempt_id"]!=id:
         raise ValueError("reservation integrity mismatch")
+    binding_for(plan)
     result={"schema":1,"plan":plan,"plan_sha256":sha,"status":status or "pending",
             "evidence_sha256":evidence,"report_sha256":report_sha,"reason":reason}
     if status=="verified":
@@ -213,8 +244,23 @@ def inspect(path,id):
         if (canonical(payload)!=report or suite.sha(report)!=report_sha or payload["plan_sha256"]!=sha
                 or suite.sha(canonical(payload["ingest"]["source_snapshot"]))!=evidence):
             raise ValueError("stored report integrity mismatch")
+        validate_report(plan,payload["ingest"])
         result["report"]=payload["ingest"]
     return result
+
+def reverify_bound(path,id,source,exes,grader):
+    entry=inspect(path,id)
+    plan=entry["plan"];binding=binding_for(plan)
+    if entry["status"]!="verified" or binding is None:
+        raise ValueError("verified bound attempt required")
+    if not suite.strict.exact(plan,plan_for(id,plan["declared_revision"],exes,grader,plan["nonce"])):
+        raise ValueError("registered components changed")
+    report=ingest.verify(source,plan["declared_revision"],exes,grader,binding)
+    if not suite.strict.exact(report,entry["report"]):
+        raise ValueError("registered evidence mismatch")
+    if not suite.strict.exact(plan,plan_for(id,plan["declared_revision"],exes,grader,plan["nonce"])):
+        raise ValueError("registered components changed")
+    return entry
 
 def main():
     args=sys.argv[1:]
@@ -223,10 +269,13 @@ def main():
             initialize(args[1]);return 0
         if len(args)==3 and args[0]=="inspect":
             result=inspect(args[1],args[2])
-        elif len(args)==11 and args[0]=="run":
-            _,db,id,rev,manifest,out,text,opaque,bilateral,civ,grader=args
-            result=run(db,id,rev,manifest,out,dict(zip(EXE_NAMES,(text,opaque,bilateral,civ))),grader)
-        else:raise ValueError("usage: calibration_registry.py init DB | inspect DB ID | run DB ID REVISION MANIFEST OUTPUT TEXT OPAQUE BILATERAL CIV GRADER")
+        elif len(args)==11 and args[0] in ("run","run-bound"):
+            mode,db,id,rev,manifest,out,text,opaque,bilateral,civ,grader=args
+            result=run(db,id,rev,manifest,out,dict(zip(EXE_NAMES,(text,opaque,bilateral,civ))),grader,bound=mode=="run-bound")
+        elif len(args)==9 and args[0]=="reverify-bound":
+            _,db,id,source,text,opaque,bilateral,civ,grader=args
+            result=reverify_bound(db,id,source,dict(zip(EXE_NAMES,(text,opaque,bilateral,civ))),grader)
+        else:raise ValueError("usage: calibration_registry.py init DB | inspect DB ID | (run|run-bound) DB ID REVISION MANIFEST OUTPUT TEXT OPAQUE BILATERAL CIV GRADER | reverify-bound DB ID SUITE TEXT OPAQUE BILATERAL CIV GRADER")
         print(json.dumps(result,sort_keys=True,allow_nan=False))
         return 0
     except (OSError,ValueError,RuntimeError,sqlite3.Error) as exc:

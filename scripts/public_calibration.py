@@ -29,14 +29,23 @@ def encode(obj):
     return (json.dumps(obj,sort_keys=True,ensure_ascii=True,allow_nan=False)+"\n").encode("ascii")
 def sha(raw):return hashlib.sha256(raw).hexdigest()
 
-def live_plan(case,revision,mode):
-    return {"schema":1,"run_id":case["id"]+"-"+mode,"repeat":0,
+def check_binding(binding):
+    if binding is not None and (type(binding) is not str or not re.fullmatch(r"[0-9a-f]{64}",binding)):
+        raise ValueError("attempt binding")
+
+def run_id(case,mode,binding=None):
+    check_binding(binding)
+    if binding is None:return case["id"]+"-"+mode
+    return sha(encode(["ogib-public-calibration-case-v1",binding,case["id"],mode]))
+
+def live_plan(case,revision,mode,binding=None):
+    return {"schema":1,"run_id":run_id(case,mode,binding),"repeat":0,
             "source_revision":revision,"domain":case["family"],"policy":mode+"-v1",**case["task"]}
-def binary_plan(case,revision,mode):
+def binary_plan(case,revision,mode,binding=None):
     fam=case["family"];_,_,_,_,a,o=gateway.ADAPTERS[fam]
     return {"schema":1,"family":fam,"wall_ms":5000,
             "action_bytes_cap":a,"observation_bytes_cap":o,
-            "task":{"schema":1,"run_id":case["id"]+"-"+mode,
+            "task":{"schema":1,"run_id":run_id(case,mode,binding),
                     "source_revision":revision,**case["task"]}}
 
 def load(raw):
@@ -154,15 +163,15 @@ def verify_binary_policy(fam,mode,p,raw):
         prefix+=frame
     if prefix!=raw:raise ValueError("binary framing")
 
-def verify_case(case,mode,revision,exes,grader,root):
+def verify_case(case,mode,revision,exes,grader,root,binding=None):
     fam=case["family"];name=case["id"]+"-"+mode
     plan=root/(name+".json");out=root/name
     if fam in strict.DOMAINS:
-        p=live_plan(case,revision,mode)
+        p=live_plan(case,revision,mode,binding)
         status,used=verify_text(p,plan,out,exes["text"])
         passed=status=="passed"
     else:
-        p=binary_plan(case,revision,mode)
+        p=binary_plan(case,revision,mode,binding)
         if limited(plan,4096)!=encode(p["task"]):raise ValueError("binary plan identity")
         mod=gateway.ADAPTERS[fam][0]
         receipt=mod.verify(out,plan,exes[fam])
@@ -181,43 +190,46 @@ def verify_case(case,mode,revision,exes,grader,root):
     return {"case":case["id"],"family":fam,"policy":mode,"passed":passed,
             "status":status,"actions":used,"receipt_sha256":sha(limited(out/"receipt.json",8192))}
 
-def execute(case,mode,revision,exes,grader,root):
+def execute(case,mode,revision,exes,grader,root,binding=None):
     fam=case["family"];name=case["id"]+"-"+mode
     plan=root/(name+".json");out=root/name
     if fam in strict.DOMAINS:
-        plan.write_bytes(encode(live_plan(case,revision,mode)))
+        plan.write_bytes(encode(live_plan(case,revision,mode,binding)))
         live_pilot.run(exes["text"],plan,out)
     else:
-        p=binary_plan(case,revision,mode);plan.write_bytes(encode(p["task"]))
+        p=binary_plan(case,revision,mode,binding);plan.write_bytes(encode(p["task"]))
         mod=gateway.ADAPTERS[fam][0]
         mod.run(exes[fam],plan,out,lambda obs,raw:binary_choice(fam,mode,obs,raw))
-    return verify_case(case,mode,revision,exes,grader,root)
+    return verify_case(case,mode,revision,exes,grader,root,binding)
 
-def report(m,raw,revision,hashes,rows):
-    return {"schema":2,"suite":m["suite"],"official":False,"declared_revision":revision,
+def report(m,raw,revision,hashes,rows,binding=None):
+    check_binding(binding)
+    result={"schema":2,"suite":m["suite"],"official":False,"declared_revision":revision,
             "manifest_sha256":sha(raw),"component_sha256":hashes,"cases":24,"runs":rows}
+    if binding is not None:result.update(schema=3,attempt_binding=binding)
+    return result
 
-def verify(root,revision,exes,grader):
-    check_revision(revision)
+def verify(root,revision,exes,grader,binding=None):
+    check_revision(revision);check_binding(binding)
     root=pathlib.Path(root)
     raw=limited(root/"manifest.json",MAX_MANIFEST);m=load(raw)
     hashes=components(exes,grader)
-    rows=[verify_case(c,mode,revision,exes,grader,root) for c in m["cases"] for mode in ("reference","zero")]
+    rows=[verify_case(c,mode,revision,exes,grader,root,binding) for c in m["cases"] for mode in ("reference","zero")]
     if components(exes,grader)!=hashes:raise ValueError("suite components changed")
-    want=report(m,raw,revision,hashes,rows)
+    want=report(m,raw,revision,hashes,rows,binding)
     if not strict.exact(strict.strict_json(limited(root/"summary.json",MAX_SUMMARY)),want):
         raise ValueError("suite summary mismatch")
     return want
 
-def run(manifest,revision,exes,grader,root):
-    check_revision(revision)
+def run(manifest,revision,exes,grader,root,binding=None):
+    check_revision(revision);check_binding(binding)
     raw=limited(manifest,MAX_MANIFEST)
     m=load(raw);root=pathlib.Path(root);root.mkdir(mode=0o700,exist_ok=False)
     hashes=components(exes,grader)
     (root/"manifest.json").write_bytes(raw)
-    rows=[execute(c,mode,revision,exes,grader,root) for c in m["cases"] for mode in ("reference","zero")]
+    rows=[execute(c,mode,revision,exes,grader,root,binding) for c in m["cases"] for mode in ("reference","zero")]
     if components(exes,grader)!=hashes:raise ValueError("suite components changed")
-    result=report(m,raw,revision,hashes,rows)
+    result=report(m,raw,revision,hashes,rows,binding)
     # No aggregate score across incompatible families or controls.
     tmp=root/"summary.tmp"
     try:
