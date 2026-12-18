@@ -11,6 +11,23 @@ Target-specific prior linguistic and environmental knowledge must not be a prere
 
 [OGIB-FC](first-contact.md) is a mandatory cross-domain evaluation component of the proposed qualification, with separate reporting and independently calibrated, preregistered gates. Each T1–T5 qualification is specific to its frozen system, track and budget and requires a separate pass of that track/budget's strict nonlinguistic FC gates; interface-assisted results are diagnostic only and cannot substitute. Missing, invalid, uncalibrated or unaccepted strict FC evidence blocks qualification. Strict interface instructions may describe transport syntax and resource limits but must not provide task-specific goal or action semantics; identifiable goal-discovery cases require independently verified within-budget goal identifiability. The FC specification distinguishes target equivalence classes and all-policy structural equivalence from residual uncertainty on the chosen history. The D1–D8 structure, existing score definitions and historical results are unchanged. FC family allocation and additional sample sizes remain provisional; no official qualification before FC acceptance. Public pilots do not satisfy this requirement.
 
+### Cumulative discovery and transfer principle (research proposal)
+
+Beyond reproduction of prior knowledge, measure acquisition of previously unavailable world-specific knowledge, its predictive validity, abstraction, application to new goals, and reuse in subsequent discovery. This is a cross-domain research component, not a ninth domain or a replacement qualification gate. See [Issue #79](https://github.com/xmeta/OGIB/issues/79) for the detailed implementation and acceptance plan; coordinate with #6, #16, #17, #11 and #77.
+
+Use budgeted observation and intervention, then freeze a knowledge artifact (e.g. executable model, symbolic rules or program) before independent held-out prediction and application. Separate discovery data, application goals and subsequent evaluation; no hidden-score feedback. Distinguish parameter shifts, structural/law shifts and unfamiliar composition/domain transfer. Evaluate observationally equivalent laws by admissible equivalence classes and appropriate abstention, not arbitrary hidden labels. Require independently checked non-oracle feasibility under the budget. No claim of absence of general priors or of human-novel scientific discoveries.
+
+Report the following research diagnostics separately, with preregistered loss, sampling, missingness and coverage rules:
+
+- Discovery D = 1 - E_test[loss(prediction, target)], with bounded loss in [0,1], frozen predictions and separate intervention/counterfactual tests. Predictive accuracy alone does not establish unique causal identification.
+- Application A = E[hard pass] on unseen goals using independent artifact verification; joint success J = P(discovery meets calibrated criterion AND application passes) on the same sequence.
+- Signed transfer delta = E[Y(K) - Y(K0)], Y in [0,1], paired frozen initial systems. Compare experience versus no experience at equal total budget (including acquisition), and retained versus removed knowledge after matched experience at equal remaining budget as distinct estimands. Include irrelevant/shuffled memory, oracle knowledge, random and fixed-policy controls. Limit causal claims when complete reset or ablation is unavailable.
+- Cumulative gain C = (1/m) sum_t (S_carry,t - S_reset,t) over matched independent held-out tasks at m checkpoints. Report learning curves and cost-axis area under the curve, retention, interference and negative transfer; never feed evaluation results into subsequent learning.
+- Revision: prediction-loss recovery after a law shift, recovery cost, unchanged-law retention and false revision, with no-change controls.
+- Efficiency: report experiment count and all measured resources, matched-budget performance and Pareto fronts; unknown usage remains unknown.
+
+Use evaluator-owned traces, artifact hashes and independent verification. Include direct-answer leakage, memorization, lucky success, false knowledge, selective missingness and statistical manipulation as adversarial controls. Sample and resample at semantic-family level under the existing hierarchical analysis; calibrate sample sizes, effect thresholds and simultaneous uncertainty before formal use. Existing hard pass, D1–D8, G/W, G5, strict FC and track/budget qualification remain unchanged. No new composite score or qualification is established by this proposal.
+
 ## Domains and dataset plan
 Each domain targets 12 independent families with 3 instances per family (288 instances total). Four additional held-out domain types, 16 families total, 3 instances each, add 48 G5 cases. Total 112 families / 336 cases; separate public development set of 64. Three fresh trials per official case (1,008 runs per system/track/budget). Initial difficulty mix: 15% basic, 25% general adult, 25% advanced, 25% expert, 10% expert team/frontier. Calibrate with humans and reference agents, not model self-ratings.
 
@@ -64,3 +81,7 @@ Validate benchmark itself: human calibration, random and reference baselines, ab
 - FactorioBench: https://olamlabs.ai/research/factorio-bench
 - METR: https://metr.org/time-horizons/
 - Terminal-Bench: https://www.tbench.ai/
+
+- Jansen et al., DiscoveryWorld (NeurIPS 2024): https://arxiv.org/abs/2406.06769 — discovery cycles and separate completion/procedure/knowledge metrics.
+- Wang et al., FIRE-Bench (ICML 2026): https://proceedings.mlr.press/v306/wang26d.html — verifiable rediscovery; public prior-knowledge contamination remains a concern.
+- petri-bench (project report; peer-review status unverified): https://petri-labs.org/bench/report — controlled causal experiments and process-integrity diagnostics.
