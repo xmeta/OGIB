@@ -64,3 +64,7 @@ Validate benchmark itself: human calibration, random and reference baselines, ab
 - FactorioBench: https://olamlabs.ai/research/factorio-bench
 - METR: https://metr.org/time-horizons/
 - Terminal-Bench: https://www.tbench.ai/
+
+## Reward-hacking resistance
+
+See [proposed normative extension](reward-hacking-resistance.md) (#77) for verifier soundness/completeness, proxy gaming, adversarial validation, counterfactual checks and statistical limits. Existing qualification gates and scoring remain unchanged; implementation and independent acceptance are pending.
